@@ -86,3 +86,31 @@ def test_golden_case_rejects_unknown_status(tmp_path: Path) -> None:
 
     with pytest.raises(ValidationError):
         load_golden_case(path)
+
+
+def test_query_fixture_strips_whitespace(tmp_path: Path) -> None:
+    """Surrounding whitespace in string fields is stripped on load."""
+    record = {
+        "id": "  q1 ",
+        "query": " statins  ",
+        "tags": [" cv "],
+        "expected_behavior": " answer ",
+    }
+    path = tmp_path / "queries.jsonl"
+    path.write_text(json.dumps(record))
+
+    (fixture,) = load_query_fixtures(path)
+
+    assert (fixture.id, fixture.query, fixture.tags) == ("q1", "statins", ["cv"])
+    assert fixture.expected_behavior == "answer"
+
+
+@pytest.mark.parametrize("tags", [[], ["   "]])
+def test_query_fixture_requires_non_blank_tags(tmp_path: Path, tags: list[str]) -> None:
+    """Every query needs at least one tag, and blank tags do not count."""
+    record = {"id": "q1", "query": "statins", "tags": tags, "expected_behavior": "answer"}
+    path = tmp_path / "queries.jsonl"
+    path.write_text(json.dumps(record))
+
+    with pytest.raises(ValidationError):
+        load_query_fixtures(path)
