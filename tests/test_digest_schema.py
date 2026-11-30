@@ -139,3 +139,16 @@ def test_paper_card_optional_lists_default_to_empty() -> None:
     second = PaperCard.model_validate(payload)
     assert first.key_findings == [] and first.limitations == []
     assert first.key_findings is not second.key_findings
+
+
+def test_digest_json_round_trip_preserves_payload() -> None:
+    """A digest exported as JSON validates back into an equal model."""
+    digest = Digest(
+        query="GLP-1 and cardiovascular outcomes",
+        paper_cards=[make_paper_card()],
+        cross_paper_synthesis="Fewer cardiovascular events were reported. [PMID:12345678]",
+        citations=[Citation(pmid="12345678", claim="Fewer events were reported.")],
+    )
+    restored = Digest.model_validate_json(digest.model_dump_json())
+    assert restored == digest
+    assert restored.abstentions == []
