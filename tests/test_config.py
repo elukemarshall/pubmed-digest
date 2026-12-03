@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+from typing import TYPE_CHECKING
 
 import pytest
 from pydantic import ValidationError
@@ -15,6 +16,9 @@ from pubmed_digest.config import (
     RoleConfig,
     load_runtime_config,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_load_runtime_config_reads_models_toml() -> None:
@@ -127,3 +131,24 @@ def test_role_config_rejects_unknown_budget_kind_and_extra_fields() -> None:
         RoleConfig.model_validate({**valid, "budget_kind": "per_day"})
     with pytest.raises(ValidationError):
         RoleConfig.model_validate({**valid, "temperature": 0.2})
+
+
+def test_load_runtime_config_rejects_unknown_top_level_section(tmp_path: Path) -> None:
+    """A custom TOML path is validated too; an unexpected top-level table is rejected."""
+    custom = tmp_path / "models.toml"
+    custom.write_text(
+        DEFAULT_MODELS_PATH.read_text(encoding="utf-8") + "\n[telemetry]\nenabled = true\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValidationError):
+        load_runtime_config(custom)
+
+
+@pytest.mark.parametrize(
+    "field", ["cache_ttl_hours", "top_k_default", "requests_per_second_without_key"]
+)
+def test_ncbi_config_rejects_zero_values(field: str) -> None:
+    """NCBI settings are positive whole numbers; zero is rejected."""
+    with pytest.raises(ValidationError):
+        NCBIConfig.model_validate({**_VALID_NCBI, field: 0})
