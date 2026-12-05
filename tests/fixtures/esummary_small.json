@@ -1,0 +1,31 @@
+{
+  "header": {"type": "esummary", "version": "0.3"},
+  "result": {
+    "uids": ["90000002", "90000001", "90000003"],
+    "90000001": {
+      "uid": "90000001",
+      "pubdate": "2024 Mar 5",
+      "sortpubdate": "2024/03/05 00:00",
+      "source": "Synthetic J Cardiol",
+      "title": "  Synthetic GLP-1 cardiovascular outcomes trial  ",
+      "authors": [
+        {"name": "Doe A", "authtype": "Author"},
+        {"name": "Example Trial Group", "authtype": "CollectiveName"}
+      ],
+      "pubtype": ["Journal Article", "Randomized Controlled Trial"]
+    },
+    "90000002": {
+      "uid": "90000002",
+      "pubdate": "2021",
+      "sortpubdate": "2021/01/01 00:00",
+      "source": "Synthetic Rev Endocrinol",
+      "title": "Synthetic review of incretin therapies",
+      "authors": [],
+      "pubtype": ["Review"]
+    },
+    "90000003": {
+      "uid": "90000003",
+      "error": "cannot get document summary"
+    }
+  }
+}
