@@ -41,12 +41,7 @@ def normalize_sortpubdate(raw: str) -> str:
     Raises:
         ValueError: if ``raw`` does not start with a ``YYYY/MM/DD`` date.
     """
-    match = _SORTPUBDATE.match(raw.strip())
-    if match is None:
-        msg = f"unrecognized sortpubdate: {raw!r}"
-        raise ValueError(msg)
-    year, month, day = match.groups()
-    return f"{year}-{month}-{day}"
+    raise NotImplementedError("D01: match _SORTPUBDATE, else raise ValueError")
 
 
 def parse_esummary(payload: dict[str, Any]) -> list[SummaryRecord]:
@@ -59,34 +54,4 @@ def parse_esummary(payload: dict[str, Any]) -> list[SummaryRecord]:
     Raises:
         ValueError: if the payload has no ``result.uids`` list.
     """
-    result = payload.get("result")
-    if not isinstance(result, dict):
-        msg = "ESummary payload missing 'result' object"
-        raise ValueError(msg)
-    result_map: dict[str, Any] = result  # pyright: ignore[reportUnknownVariableType]
-    uids = result_map.get("uids")
-    if not isinstance(uids, list):
-        msg = "ESummary payload missing 'result.uids' list"
-        raise ValueError(msg)
-
-    records: list[SummaryRecord] = []
-    for uid in uids:  # pyright: ignore[reportUnknownVariableType]
-        entry: dict[str, Any] = result_map[str(uid)]  # pyright: ignore[reportUnknownArgumentType]
-        if "error" in entry:
-            continue
-        authors = [
-            str(author["name"])
-            for author in entry.get("authors", [])
-            if author.get("authtype") == "Author"
-        ]
-        records.append(
-            SummaryRecord(
-                pmid=str(entry["uid"]),
-                title=str(entry["title"]),
-                journal=str(entry["source"]),
-                pub_date=normalize_sortpubdate(str(entry["sortpubdate"])),
-                authors=authors,
-                pub_types=[str(pub_type) for pub_type in entry.get("pubtype", [])],
-            )
-        )
-    return records
+    raise NotImplementedError("D01: walk result.uids, skip error entries, build records")
