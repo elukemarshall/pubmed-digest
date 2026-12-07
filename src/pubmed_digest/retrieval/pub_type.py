@@ -39,17 +39,9 @@ def pub_type_weight(pub_types: Iterable[str]) -> float:
     fall back to ``DEFAULT_PUB_TYPE_WEIGHT``. "Retracted Publication" vetoes
     everything and returns 0.0.
     """
-    normalized = {t.strip().lower() for t in pub_types}
-    if RETRACTED in normalized:
-        return 0.0
-    known = [PUB_TYPE_WEIGHTS[t] for t in normalized if t in PUB_TYPE_WEIGHTS]
-    return max(known, default=DEFAULT_PUB_TYPE_WEIGHT)
+    raise NotImplementedError("D03: pub_type_weight")
 
 
 def rank_by_pub_type(records: Iterable[SummaryRecord]) -> list[SummaryRecord]:
     """Order records strongest-evidence first; ties break on PMID ascending."""
-
-    def sort_key(record: SummaryRecord) -> tuple[float, int]:
-        return (-pub_type_weight(record.pub_types), int(record.pmid))
-
-    return sorted(records, key=sort_key)
+    raise NotImplementedError("D03: rank_by_pub_type")
