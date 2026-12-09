@@ -13,6 +13,7 @@ from pubmed_digest.config import (
     BudgetConfig,
     ModelRoute,
     NCBIConfig,
+    RankingConfig,
     RoleConfig,
     load_runtime_config,
 )
@@ -31,6 +32,7 @@ def test_load_runtime_config_reads_models_toml() -> None:
     assert config.budgets.per_eval_usd == 5.0
     assert config.ncbi.requests_per_second_without_key == 3
     assert config.ncbi.top_k_hard_cap == 25
+    assert config.ranking.half_life_years == 5.0
 
 
 def test_verified_model_route_requires_date_verified() -> None:
@@ -152,3 +154,57 @@ def test_ncbi_config_rejects_zero_values(field: str) -> None:
     """NCBI settings are positive whole numbers; zero is rejected."""
     with pytest.raises(ValidationError):
         NCBIConfig.model_validate({**_VALID_NCBI, field: 0})
+
+
+_VALID_RANKING: dict[str, float] = {
+    "half_life_years": 5.0,
+    "recency_weight": 0.5,
+    "pub_type_weight": 0.5,
+}
+
+
+def test_ranking_config_accepts_one_zero_weight() -> None:
+    """Turning one signal off is allowed as long as the other still counts."""
+    config = RankingConfig.model_validate({**_VALID_RANKING, "recency_weight": 0.0})
+
+    assert config.recency_weight == 0.0
+    assert config.pub_type_weight == 0.5
+
+
+def test_ranking_config_rejects_all_zero_weights() -> None:
+    """With both weights at zero the blended score has no denominator."""
+    with pytest.raises(ValidationError, match="at least one"):
+        RankingConfig.model_validate(
+            {**_VALID_RANKING, "recency_weight": 0.0, "pub_type_weight": 0.0}
+        )
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("half_life_years", 0.0),
+        ("half_life_years", -1.0),
+        ("recency_weight", -0.1),
+        ("pub_type_weight", -0.1),
+    ],
+)
+def test_ranking_config_rejects_out_of_range_values(field: str, value: float) -> None:
+    """Half-life must be positive and weights non-negative."""
+    with pytest.raises(ValidationError):
+        RankingConfig.model_validate({**_VALID_RANKING, field: value})
+
+
+def test_ranking_config_rejects_extra_fields() -> None:
+    """A typo'd or unsupported key fails loudly instead of being ignored."""
+    with pytest.raises(ValidationError):
+        RankingConfig.model_validate({**_VALID_RANKING, "citation_weight": 0.2})
+
+
+def test_load_runtime_config_requires_ranking_section(tmp_path: Path) -> None:
+    """A models.toml without [ranking] is rejected rather than silently defaulted."""
+    text = DEFAULT_MODELS_PATH.read_text(encoding="utf-8")
+    custom = tmp_path / "models.toml"
+    custom.write_text(text.split("[ranking]")[0], encoding="utf-8")
+
+    with pytest.raises(ValidationError):
+        load_runtime_config(custom)
