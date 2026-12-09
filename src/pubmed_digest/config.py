@@ -97,17 +97,13 @@ class RankingConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    half_life_years: PositiveYears
-    recency_weight: NonNegativeWeight
-    pub_type_weight: NonNegativeWeight
+    # D05: declare half_life_years (> 0), recency_weight (>= 0), pub_type_weight (>= 0)
+    # using the PositiveYears / NonNegativeWeight aliases above.
 
     @model_validator(mode="after")
     def validate_some_signal_counts(self) -> Self:
         """Reject an all-zero weighting, which would make every score undefined."""
-        if self.recency_weight + self.pub_type_weight == 0:
-            msg = "at least one of recency_weight or pub_type_weight must be positive"
-            raise ValueError(msg)
-        return self
+        raise NotImplementedError("D05: reject recency_weight + pub_type_weight == 0")
 
 
 class RuntimeConfig(BaseModel):
