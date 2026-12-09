@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ADR 0005 preserves the inherited toolchain rationale (formerly ADR 0001).
 - Runtime `pydantic` dependency for typed domain and config models.
 - `models.toml` scaffold with validated role, budget, and NCBI runtime config.
+- `[ranking]` table in `models.toml` validated by `RankingConfig` (half-life and signal weights).
 - Offline benchmark fixture scaffold (`queries.jsonl`, golden case files, and
   per-query response directories) for the first Phase 1 implementation slice.
 

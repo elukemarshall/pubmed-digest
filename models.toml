@@ -42,3 +42,8 @@ esearch_retmax_default = 200
 esearch_retmax_hard_cap = 1000
 top_k_default = 10
 top_k_hard_cap = 25
+
+[ranking]
+half_life_years = 5.0
+recency_weight = 0.5
+pub_type_weight = 0.5

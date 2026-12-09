@@ -10,6 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 type NonEmptyString = Annotated[str, Field(min_length=1)]
 type PositiveUsd = Annotated[float, Field(gt=0)]
 type PositiveWholeNumber = Annotated[int, Field(gt=0)]
+type PositiveYears = Annotated[float, Field(gt=0)]
+type NonNegativeWeight = Annotated[float, Field(ge=0)]
 BudgetKind = Literal["per_card", "per_run"]
 RoleName = Literal["card", "synthesis"]
 VerificationStatus = Literal["pending", "verified"]
@@ -85,6 +87,29 @@ class NCBIConfig(BaseModel):
         return self
 
 
+class RankingConfig(BaseModel):
+    """Tunable ranking-signal settings (ADR-0001 hybrid score).
+
+    ``half_life_years`` drives recency decay. The two weights set how much each
+    signal counts in the combined score; they are normalized at scoring time, so
+    they need not sum to 1, but at least one must be positive.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    half_life_years: PositiveYears
+    recency_weight: NonNegativeWeight
+    pub_type_weight: NonNegativeWeight
+
+    @model_validator(mode="after")
+    def validate_some_signal_counts(self) -> Self:
+        """Reject an all-zero weighting, which would make every score undefined."""
+        if self.recency_weight + self.pub_type_weight == 0:
+            msg = "at least one of recency_weight or pub_type_weight must be positive"
+            raise ValueError(msg)
+        return self
+
+
 class RuntimeConfig(BaseModel):
     """Validated config loaded from ``models.toml``."""
 
@@ -94,6 +119,7 @@ class RuntimeConfig(BaseModel):
     synthesis: RoleConfig
     budgets: BudgetConfig
     ncbi: NCBIConfig
+    ranking: RankingConfig
 
     def role(self, name: RoleName) -> RoleConfig:
         """Return a role config by name."""
