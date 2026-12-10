@@ -28,23 +28,17 @@ class SearchResult(BaseModel):
     @model_validator(mode="after")
     def validate_page(self) -> SearchResult:
         """Reject pages that claim more PMIDs than the total hit count."""
-        if self.retstart + len(self.pmids) > self.count:
-            msg = (
-                f"page overruns count: retstart={self.retstart} + "
-                f"{len(self.pmids)} pmids > count={self.count}"
-            )
-            raise ValueError(msg)
-        return self
+        raise NotImplementedError("D06: reject retstart + len(pmids) > count")
 
     @property
     def has_more(self) -> bool:
         """True when another page of PMIDs exists after this one."""
-        return self.retstart + len(self.pmids) < self.count
+        raise NotImplementedError("D06: compare retstart + page size to count")
 
 
 def dedupe_preserving_order(pmids: list[str]) -> list[str]:
     """Drop repeated PMIDs, keeping each one's first position."""
-    return list(dict.fromkeys(pmids))
+    raise NotImplementedError("D06: dedupe without reordering")
 
 
 def parse_esearch(payload: dict[str, Any]) -> SearchResult:
@@ -58,25 +52,4 @@ def parse_esearch(payload: dict[str, Any]) -> SearchResult:
         ValueError: if ``esearchresult`` is missing, NCBI reports an ``ERROR``,
             or ``idlist`` is not a list.
     """
-    result = payload.get("esearchresult")
-    if not isinstance(result, dict):
-        msg = "ESearch payload missing 'esearchresult' object"
-        raise ValueError(msg)
-    result_map: dict[str, Any] = result  # pyright: ignore[reportUnknownVariableType]
-    if "ERROR" in result_map:
-        msg = f"ESearch error: {result_map['ERROR']}"
-        raise ValueError(msg)
-    idlist = result_map.get("idlist")
-    if not isinstance(idlist, list):
-        msg = "ESearch payload missing 'esearchresult.idlist' list"
-        raise ValueError(msg)
-
-    ids: list[Any] = idlist  # pyright: ignore[reportUnknownVariableType]
-    pmids = dedupe_preserving_order([str(pmid) for pmid in ids])
-    translation = str(result_map.get("querytranslation", "")).strip() or None
-    return SearchResult(
-        count=int(result_map["count"]),
-        retstart=int(result_map.get("retstart", 0)),
-        pmids=pmids,
-        query_translation=translation,
-    )
+    raise NotImplementedError("D06: parse esearchresult into SearchResult")
