@@ -1,0 +1,13 @@
+{
+  "header": {"type": "esearch", "version": "0.3"},
+  "esearchresult": {
+    "count": "57",
+    "retmax": "4",
+    "retstart": "0",
+    "idlist": ["90000002", "90000001", "90000002", "90000003"],
+    "translationset": [
+      {"from": "glp-1", "to": "\"glucagon-like peptide 1\"[MeSH Terms] OR glp-1[All Fields]"}
+    ],
+    "querytranslation": "  (\"glucagon-like peptide 1\"[MeSH Terms] OR glp-1[All Fields]) AND cardiovascular[All Fields]  "
+  }
+}
