@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ET  # noqa: F401  # pyright: ignore[reportUnusedImport] - D07 needs it
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -61,9 +61,7 @@ def element_text(element: Element | None) -> str:
     Whitespace runs (newlines, tabs, repeated spaces) collapse to a single space.
     A missing element yields ``""``.
     """
-    if element is None:
-        return ""
-    return _WHITESPACE.sub(" ", "".join(element.itertext())).strip()
+    raise NotImplementedError("D07: element_text")
 
 
 def parse_efetch(xml_text: str) -> list[AbstractRecord]:
@@ -77,34 +75,4 @@ def parse_efetch(xml_text: str) -> list[AbstractRecord]:
         ValueError: if the document declares entities, does not parse, or the
             root is not ``<PubmedArticleSet>``.
     """
-    if _ENTITY_DECL.search(xml_text):
-        msg = "EFetch XML must not declare entities"
-        raise ValueError(msg)
-    try:
-        root = ET.fromstring(xml_text)  # noqa: S314 - entity declarations rejected above
-    except ET.ParseError as exc:
-        msg = f"EFetch XML did not parse: {exc}"
-        raise ValueError(msg) from exc
-    if root.tag != "PubmedArticleSet":
-        msg = f"expected <PubmedArticleSet> root, got <{root.tag}>"
-        raise ValueError(msg)
-
-    records: list[AbstractRecord] = []
-    for article in root.iter("PubmedArticle"):
-        citation = article.find("MedlineCitation")
-        if citation is None:
-            msg = "PubmedArticle missing <MedlineCitation>"
-            raise ValueError(msg)
-        sections = [
-            AbstractSection(label=block.get("Label") or None, text=text)
-            for block in citation.iterfind("Article/Abstract/AbstractText")
-            if (text := element_text(block))
-        ]
-        records.append(
-            AbstractRecord(
-                pmid=element_text(citation.find("PMID")),
-                title=element_text(citation.find("Article/ArticleTitle")),
-                sections=sections,
-            )
-        )
-    return records
+    raise NotImplementedError("D07: parse_efetch")
