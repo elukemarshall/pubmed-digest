@@ -1,0 +1,39 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PubmedArticleSet PUBLIC "-//NLM//DTD PubMedArticle, 1st January 2025//EN" "https://dtd.nlm.nih.gov/ncbi/pubmed/out/pubmed_250101.dtd">
+<PubmedArticleSet>
+  <PubmedArticle>
+    <MedlineCitation Status="MEDLINE" Owner="NLM">
+      <PMID Version="1">90000001</PMID>
+      <Article PubModel="Print">
+        <ArticleTitle>Synthetic <i>GLP-1</i> cardiovascular
+          outcomes trial.</ArticleTitle>
+        <Abstract>
+          <AbstractText Label="BACKGROUND" NlmCategory="BACKGROUND">Synthetic background sentence.</AbstractText>
+          <AbstractText Label="METHODS" NlmCategory="METHODS">We randomized   synthetic
+            participants.</AbstractText>
+          <AbstractText Label="RESULTS" NlmCategory="RESULTS">Risk fell by <b>12%</b> (HR 0.88).</AbstractText>
+          <AbstractText Label="CONCLUSIONS" NlmCategory="CONCLUSIONS"/>
+        </Abstract>
+      </Article>
+    </MedlineCitation>
+  </PubmedArticle>
+  <PubmedArticle>
+    <MedlineCitation Status="MEDLINE" Owner="NLM">
+      <PMID Version="1">90000002</PMID>
+      <Article PubModel="Print">
+        <ArticleTitle>Synthetic unstructured review.</ArticleTitle>
+        <Abstract>
+          <AbstractText>One plain paragraph with no label.</AbstractText>
+        </Abstract>
+      </Article>
+    </MedlineCitation>
+  </PubmedArticle>
+  <PubmedArticle>
+    <MedlineCitation Status="MEDLINE" Owner="NLM">
+      <PMID Version="1">90000003</PMID>
+      <Article PubModel="Print">
+        <ArticleTitle>Synthetic letter without an abstract.</ArticleTitle>
+      </Article>
+    </MedlineCitation>
+  </PubmedArticle>
+</PubmedArticleSet>
