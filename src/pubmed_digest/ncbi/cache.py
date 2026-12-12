@@ -10,12 +10,8 @@ in a filename.
 from __future__ import annotations
 
 import datetime as dt
-import hashlib
-import json
-import os
-import tempfile
 from collections.abc import Callable, Mapping
-from pathlib import Path
+from pathlib import Path  # noqa: TC003  (put() will use Path at runtime)
 from typing import Any
 
 CREDENTIAL_PARAMS: frozenset[str] = frozenset({"api_key", "email", "tool"})
@@ -35,14 +31,9 @@ def canonical_params(params: Mapping[str, ParamValue]) -> str:
     Credential params are dropped. List values are joined with commas, the
     way NCBI accepts ``id=1,2,3``. Keys are sorted.
     """
-    parts: list[str] = []
-    for name in sorted(params):
-        if name in CREDENTIAL_PARAMS:
-            continue
-        value = params[name]
-        rendered = ",".join(str(v) for v in value) if isinstance(value, list) else str(value)
-        parts.append(f"{name}={rendered}")
-    return "&".join(parts)
+    raise NotImplementedError(
+        "D08: canonical_params: sort keys, drop CREDENTIAL_PARAMS, comma-join lists"
+    )
 
 
 def request_key(endpoint: str, params: Mapping[str, ParamValue]) -> str:
@@ -51,12 +42,7 @@ def request_key(endpoint: str, params: Mapping[str, ParamValue]) -> str:
     Raises:
         ValueError: if ``endpoint`` is blank.
     """
-    name = endpoint.strip().lower()
-    if not name:
-        msg = "endpoint must be non-blank"
-        raise ValueError(msg)
-    material = f"{name}?{canonical_params(params)}"
-    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+    raise NotImplementedError("D08: request_key: sha256 of 'endpoint?canonical_params'")
 
 
 class ResponseCache:
@@ -79,28 +65,10 @@ class ResponseCache:
 
     def get(self, key: str) -> Any | None:
         """Return the cached payload, or ``None`` if missing, expired, or corrupt."""
-        path = self.path_for(key)
-        try:
-            entry = json.loads(path.read_text(encoding="utf-8"))
-            stored_at = dt.datetime.fromisoformat(entry["stored_at"])
-            payload = entry["payload"]
-        except (FileNotFoundError, json.JSONDecodeError, KeyError, TypeError, ValueError):
-            return None
-        if self._clock() - stored_at >= self.ttl:
-            return None
-        return payload
+        raise NotImplementedError(
+            "D08: ResponseCache.get: read, parse stored_at, enforce TTL, miss on corrupt"
+        )
 
     def put(self, key: str, payload: Any) -> Path:
         """Write ``payload`` atomically (temp file + rename) and return its path."""
-        path = self.path_for(key)
-        self.root.mkdir(parents=True, exist_ok=True)
-        entry = {"stored_at": self._clock().isoformat(), "payload": payload}
-        fd, tmp_name = tempfile.mkstemp(dir=self.root, suffix=".tmp")
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                json.dump(entry, handle, sort_keys=True)
-            Path(tmp_name).replace(path)
-        except BaseException:
-            Path(tmp_name).unlink(missing_ok=True)
-            raise
-        return path
+        raise NotImplementedError("D08: ResponseCache.put: atomic write via mkstemp + Path.replace")
