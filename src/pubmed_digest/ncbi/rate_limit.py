@@ -24,12 +24,12 @@ type Sleeper = Callable[[float], None]
 
 def has_api_key(api_key: str | None) -> bool:
     """Return True only for a present, non-blank API key."""
-    return api_key is not None and api_key.strip() != ""
+    raise NotImplementedError("D09: True only for a non-None, non-blank key")
 
 
 def requests_per_second(ncbi: NCBIConfig, *, keyed: bool) -> int:
     """Pick the configured NCBI ceiling for keyed or anonymous traffic."""
-    return ncbi.requests_per_second_with_key if keyed else ncbi.requests_per_second_without_key
+    raise NotImplementedError("D09: return the keyed or anonymous rate from ncbi")
 
 
 class RateLimiter:
@@ -69,10 +69,4 @@ class RateLimiter:
         earn a burst: the next slot is measured from *now*, not from the
         missed slot.
         """
-        now = self._clock()
-        slot = now if self._next_slot is None else max(now, self._next_slot)
-        wait = slot - now
-        if wait > 0:
-            self._sleep(wait)
-        self._next_slot = slot + self.min_interval
-        return wait
+        raise NotImplementedError("D09: reserve the next slot, sleep the gap, return it")
