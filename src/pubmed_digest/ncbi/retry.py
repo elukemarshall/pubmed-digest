@@ -38,7 +38,7 @@ class TransientHTTPError(Exception):
 
 def is_retryable(status: int) -> bool:
     """Return True for statuses worth retrying (429 and transient 5xx)."""
-    return status in RETRYABLE_STATUS
+    raise NotImplementedError("D10: is_retryable")
 
 
 def parse_retry_after(value: str | None) -> float | None:
@@ -47,15 +47,7 @@ def parse_retry_after(value: str | None) -> float | None:
     The HTTP-date form is deliberately unsupported (NCBI sends seconds).
     Negative values are treated as unusable.
     """
-    if value is None:
-        return None
-    try:
-        seconds = float(value.strip())
-    except ValueError:
-        return None
-    if seconds < 0 or seconds != seconds:  # reject negatives and NaN
-        return None
-    return seconds
+    raise NotImplementedError("D10: parse_retry_after")
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,11 +76,7 @@ def backoff_delay(retry: int, policy: RetryPolicy, uniform: Uniform = random.ran
     ``uniform`` returns a float in ``[0, 1)``; the ceiling doubles per
     retry and is clamped to ``policy.max_delay``.
     """
-    if retry < 0:
-        msg = "retry must be >= 0"
-        raise ValueError(msg)
-    ceiling = min(policy.max_delay, policy.base_delay * 2**retry)
-    return uniform() * ceiling
+    raise NotImplementedError("D10: backoff_delay")
 
 
 def call_with_retry[T](
@@ -102,16 +90,4 @@ def call_with_retry[T](
     Non-retryable statuses and any other exception propagate on the first
     failure. When attempts run out, the last ``TransientHTTPError`` is raised.
     """
-    retry = 0
-    while True:
-        try:
-            return fn()
-        except TransientHTTPError as err:
-            if not is_retryable(err.status) or retry + 1 >= policy.max_attempts:
-                raise
-            delay = backoff_delay(retry, policy, uniform)
-            floor = parse_retry_after(err.retry_after)
-            if floor is not None:
-                delay = max(delay, floor)
-            sleep(delay)
-            retry += 1
+    raise NotImplementedError("D10: call_with_retry")
