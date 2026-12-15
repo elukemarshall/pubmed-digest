@@ -66,13 +66,7 @@ def with_credentials(
     ``tool`` is always sent. ``email`` and ``api_key`` are sent only when
     present and non-blank. Caller params never override credentials.
     """
-    merged: dict[str, ParamValue] = dict(params)
-    merged["tool"] = tool
-    for name, value in (("email", email), ("api_key", api_key)):
-        cleaned = value.strip() if value is not None else ""
-        if cleaned:
-            merged[name] = cleaned
-    return merged
+    raise NotImplementedError("D11: copy params, add tool, add trimmed non-blank email/api_key")
 
 
 class NCBIClient:
@@ -109,23 +103,7 @@ class NCBIClient:
             ValueError: for an unknown endpoint.
             TransientHTTPError: when NCBI fails permanently or retries run out.
         """
-        url = endpoint_url(endpoint)
-        cache = self._cache if use_cache else None
-        key = request_key(endpoint, params)
-
-        if cache is not None:
-            hit = cache.get(key)
-            if isinstance(hit, str):
-                return hit
-
-        query = with_credentials(params, api_key=self._api_key, email=self._email)
-
-        def attempt() -> str:
-            self._limiter.acquire()
-            return self._transport(url, query)
-
-        body = call_with_retry(attempt, self._policy, sleep=self._sleep, uniform=self._uniform)
-
-        if cache is not None:
-            cache.put(key, body)
-        return body
+        _ = (request_key, call_with_retry)  # D11: the two helpers you need; delete this line
+        raise NotImplementedError(
+            "D11: cache check -> limiter+transport inside call_with_retry -> cache put"
+        )
