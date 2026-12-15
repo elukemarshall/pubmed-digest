@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Runtime `pydantic` dependency for typed domain and config models.
 - `models.toml` scaffold with validated role, budget, and NCBI runtime config.
 - `[ranking]` table in `models.toml` validated by `RankingConfig` (half-life and signal weights).
+- `ncbi.client.NCBIClient`: one E-utilities entry point that checks the cache, rate-limits
+  every attempt, retries transient failures, and caches only successes (injected transport).
 - Offline benchmark fixture scaffold (`queries.jsonl`, golden case files, and
   per-query response directories) for the first Phase 1 implementation slice.
 
