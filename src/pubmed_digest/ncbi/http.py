@@ -53,12 +53,7 @@ def encode_query(params: Mapping[str, ParamValue]) -> str:
     List values become one comma-joined value (``id=1,2,3``), which is how
     E-utilities expects UID lists. Sorting makes URLs stable in logs.
     """
-    pairs: list[tuple[str, str]] = []
-    for key in sorted(params):
-        value = params[key]
-        text = ",".join(str(item) for item in value) if isinstance(value, list) else str(value)
-        pairs.append((key, text))
-    return urllib.parse.urlencode(pairs, safe=",")
+    raise NotImplementedError("D12: encode_query")
 
 
 def build_url(url: str, params: Mapping[str, ParamValue]) -> str:
@@ -68,15 +63,7 @@ def build_url(url: str, params: Mapping[str, ParamValue]) -> str:
         ValueError: if ``url`` is not an ``https`` URL with a host, or
             already has a query string.
     """
-    parts = urllib.parse.urlsplit(url)
-    if parts.scheme != "https" or not parts.netloc:
-        msg = f"refusing non-https URL: {url!r}"
-        raise ValueError(msg)
-    if parts.query:
-        msg = f"URL already has a query string: {url!r}"
-        raise ValueError(msg)
-    query = encode_query(params)
-    return f"{url}?{query}" if query else url
+    raise NotImplementedError("D12: build_url")
 
 
 def urlopen_raw(request: urllib.request.Request, timeout: float) -> RawResponse:  # pragma: no cover
@@ -114,17 +101,6 @@ class UrllibTransport:
             ValueError: for a non-https URL.
             TransientHTTPError: for any non-2xx status, carrying ``Retry-After``.
         """
-        request = urllib.request.Request(  # https enforced by build_url
-            build_url(url, params),
-            headers={"User-Agent": self._user_agent},
-            method="GET",
-        )
-        try:
-            response = self._opener(request, self._timeout)
-        except urllib.error.HTTPError as err:
-            retry_after = err.headers.get("Retry-After") if err.headers else None
-            raise TransientHTTPError(err.code, retry_after=retry_after) from err
-
-        if not 200 <= response.status < 300:
-            raise TransientHTTPError(response.status)
-        return response.body.decode(response.charset or "utf-8", errors="replace")
+        _ = (url, params, self._timeout, self._user_agent, self._opener)
+        _ = (urllib.error, urllib.parse, TransientHTTPError)
+        raise NotImplementedError("D12: UrllibTransport.__call__")
