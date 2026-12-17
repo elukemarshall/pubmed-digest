@@ -16,7 +16,7 @@ from pubmed_digest.ncbi.client import (
     with_credentials,
 )
 from pubmed_digest.ncbi.rate_limit import RateLimiter
-from pubmed_digest.ncbi.retry import RetryPolicy, TransientHTTPError
+from pubmed_digest.ncbi.retry import RetryPolicy, TransientHTTPError, TransientNetworkError
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -194,6 +194,26 @@ def test_exhausted_retries_raise_last_error_and_cache_nothing(tmp_path: Path) ->
     with pytest.raises(TransientHTTPError):
         client.get("esearch", {"term": "x"})
     assert limiter.acquired == 2
+    assert list(tmp_path.glob("*.json")) == []
+
+
+def test_network_drop_is_retried_and_success_is_cached(tmp_path: Path) -> None:
+    cache = make_cache(tmp_path)
+    transport = FakeTransport(body="<late/>", errors=[TransientNetworkError("TimeoutError")])
+    client, limiter, sleeps = make_client(transport, cache)
+    assert client.get("esearch", {"term": "x"}) == "<late/>"
+    assert limiter.acquired == 2
+    assert len(sleeps) == 1
+    assert cache.get(request_key("esearch", {"term": "x"})) == "<late/>"
+
+
+def test_persistent_network_failure_raises_and_caches_nothing(tmp_path: Path) -> None:
+    cache = make_cache(tmp_path)
+    transport = FakeTransport(errors=[TransientNetworkError("gaierror")] * 5)
+    client, limiter, _ = make_client(transport, cache, max_attempts=3)
+    with pytest.raises(TransientNetworkError):
+        client.get("esearch", {"term": "x"})
+    assert limiter.acquired == 3
     assert list(tmp_path.glob("*.json")) == []
 
 

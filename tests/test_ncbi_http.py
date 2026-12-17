@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import email.message
+import socket
+import ssl
 import urllib.error
 import urllib.request
 from typing import TYPE_CHECKING
@@ -16,9 +18,10 @@ from pubmed_digest.ncbi.http import (
     RawResponse,
     UrllibTransport,
     build_url,
+    classify_network_error,
     encode_query,
 )
-from pubmed_digest.ncbi.retry import TransientHTTPError, is_retryable
+from pubmed_digest.ncbi.retry import TransientHTTPError, TransientNetworkError, is_retryable
 
 if TYPE_CHECKING:
     from pubmed_digest.ncbi.cache import ParamValue
@@ -225,7 +228,69 @@ def test_transport_refuses_http_before_opening() -> None:
     assert opener.requests == []
 
 
-def test_transport_lets_other_errors_propagate() -> None:
-    opener = FakeOpener(error=urllib.error.URLError("dns failure"))
-    with pytest.raises(urllib.error.URLError):
+# --- network errors ---------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("err", "reason"),
+    [
+        (urllib.error.URLError(TimeoutError("timed out")), "TimeoutError"),
+        (urllib.error.URLError(ConnectionRefusedError(111, "refused")), "ConnectionRefusedError"),
+        (urllib.error.URLError(socket.gaierror(-3, "name resolution")), "gaierror"),
+        (urllib.error.URLError("dns failure"), "dns failure"),
+        (TimeoutError("read timed out"), "TimeoutError"),
+        (ConnectionResetError(104, "reset by peer"), "ConnectionResetError"),
+    ],
+)
+def test_classify_transient_network_errors(err: OSError, reason: str) -> None:
+    transient = classify_network_error(err)
+    assert isinstance(transient, TransientNetworkError)
+    assert transient.reason == reason
+
+
+@pytest.mark.parametrize(
+    "err",
+    [
+        urllib.error.URLError(ssl.SSLCertVerificationError(1, "certificate verify failed")),
+        urllib.error.URLError(ssl.SSLError(1, "wrong version number")),
+        ssl.SSLError(1, "handshake failure"),
+    ],
+)
+def test_classify_tls_errors_as_permanent(err: OSError) -> None:
+    assert classify_network_error(err) is None
+
+
+def test_transport_maps_timeout_to_network_error() -> None:
+    original = urllib.error.URLError(TimeoutError("timed out"))
+    opener = FakeOpener(error=original)
+    with pytest.raises(TransientNetworkError) as info:
+        UrllibTransport(opener=opener)(ESEARCH, {})
+    assert info.value.reason == "TimeoutError"
+    assert info.value.__cause__ is original
+
+
+def test_transport_maps_bare_read_timeout() -> None:
+    opener = FakeOpener(error=TimeoutError("read timed out"))
+    with pytest.raises(TransientNetworkError):
+        UrllibTransport(opener=opener)(ESEARCH, {})
+
+
+def test_transport_still_maps_http_error_before_url_error() -> None:
+    # HTTPError subclasses URLError; it must keep its status, not become a network error.
+    opener = FakeOpener(error=http_error(503))
+    with pytest.raises(TransientHTTPError):
+        UrllibTransport(opener=opener)(ESEARCH, {})
+
+
+def test_transport_lets_tls_errors_propagate_unchanged() -> None:
+    original = urllib.error.URLError(ssl.SSLCertVerificationError(1, "certificate verify failed"))
+    opener = FakeOpener(error=original)
+    with pytest.raises(urllib.error.URLError) as info:
+        UrllibTransport(opener=opener)(ESEARCH, {})
+    assert info.value is original
+
+
+def test_transport_lets_non_network_errors_propagate() -> None:
+    opener = FakeOpener(error=KeyError("boom"))
+    with pytest.raises(KeyError):
         UrllibTransport(opener=opener)(ESEARCH, {})

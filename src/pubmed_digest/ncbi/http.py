@@ -2,19 +2,23 @@
 
 ``NCBIClient`` takes any ``Transport``: a callable that fetches a URL with
 query params and returns the body text, raising ``TransientHTTPError`` on
-a non-2xx status. This module is the real one, built on ``urllib`` so the
-project gains no new runtime dependency.
+a non-2xx status and ``TransientNetworkError`` when no status arrived.
+This module is the real one, built on ``urllib`` so the project gains no
+new runtime dependency.
 
 Two rules keep it safe and testable:
 
 - **HTTPS only.** ``urlopen`` will happily open ``file://`` and ``ftp://``
   URLs; we refuse anything that is not ``https`` before any I/O.
+- **TLS failures are permanent.** A bad certificate is never retried;
+  only timeouts, resets, and DNS hiccups become ``TransientNetworkError``.
 - **The opener is injected.** Tests hand in a fake opener, so CI never
   calls NCBI. Only ``urlopen_raw`` touches the network.
 """
 
 from __future__ import annotations
 
+import ssl
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -22,7 +26,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .retry import TransientHTTPError
+from .retry import TransientHTTPError, TransientNetworkError
 
 if TYPE_CHECKING:
     from .cache import ParamValue
@@ -90,6 +94,22 @@ def urlopen_raw(request: urllib.request.Request, timeout: float) -> RawResponse:
         )
 
 
+def classify_network_error(err: OSError) -> TransientNetworkError | None:
+    """Return a ``TransientNetworkError`` for ``err``, or None if it is permanent.
+
+    ``urlopen`` wraps connection failures in ``URLError`` (look at
+    ``.reason``) but can raise ``TimeoutError`` bare during a read. TLS
+    errors are permanent: retrying a bad certificate only hides an attack
+    or a misconfiguration. ``HTTPError`` is handled by the caller, never here.
+    """
+    cause: object = err.reason if isinstance(err, urllib.error.URLError) else err
+    if isinstance(cause, ssl.SSLError):
+        return None
+    if isinstance(cause, OSError):
+        return TransientNetworkError(type(cause).__name__)
+    return TransientNetworkError(str(cause))
+
+
 class UrllibTransport:
     """A ``Transport`` for ``NCBIClient`` built on ``urllib``."""
 
@@ -113,6 +133,8 @@ class UrllibTransport:
         Raises:
             ValueError: for a non-https URL.
             TransientHTTPError: for any non-2xx status, carrying ``Retry-After``.
+            TransientNetworkError: for a timeout, reset, or DNS failure.
+            urllib.error.URLError: or ``ssl.SSLError`` for a TLS failure (never retried).
         """
         request = urllib.request.Request(  # https enforced by build_url
             build_url(url, params),
@@ -124,6 +146,11 @@ class UrllibTransport:
         except urllib.error.HTTPError as err:
             retry_after = err.headers.get("Retry-After") if err.headers else None
             raise TransientHTTPError(err.code, retry_after=retry_after) from err
+        except OSError as err:
+            transient = classify_network_error(err)
+            if transient is None:
+                raise
+            raise transient from err
 
         if not 200 <= response.status < 300:
             raise TransientHTTPError(response.status)
