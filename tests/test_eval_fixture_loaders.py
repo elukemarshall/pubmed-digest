@@ -114,3 +114,22 @@ def test_query_fixture_requires_non_blank_tags(tmp_path: Path, tags: list[str]) 
 
     with pytest.raises(ValidationError):
         load_query_fixtures(path)
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"surprise": True},
+        {"key_facts": ["   "]},
+        {"abstention_targets": [""]},
+    ],
+)
+def test_golden_case_rejects_unknown_fields_and_blank_targets(
+    tmp_path: Path, extra: dict[str, object]
+) -> None:
+    """Golden cases forbid extra keys, and blank facts or abstention targets do not count."""
+    path = tmp_path / "q1.json"
+    path.write_text(json.dumps({"query_id": "q1", **extra}))
+
+    with pytest.raises(ValidationError):
+        load_golden_case(path)
