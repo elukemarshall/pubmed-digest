@@ -18,7 +18,6 @@ Two rules keep it safe and testable:
 
 from __future__ import annotations
 
-import ssl
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -102,12 +101,7 @@ def classify_network_error(err: OSError) -> TransientNetworkError | None:
     errors are permanent: retrying a bad certificate only hides an attack
     or a misconfiguration. ``HTTPError`` is handled by the caller, never here.
     """
-    cause: object = err.reason if isinstance(err, urllib.error.URLError) else err
-    if isinstance(cause, ssl.SSLError):
-        return None
-    if isinstance(cause, OSError):
-        return TransientNetworkError(type(cause).__name__)
-    return TransientNetworkError(str(cause))
+    raise NotImplementedError("D13: unwrap URLError.reason, refuse TLS, name the cause")
 
 
 class UrllibTransport:

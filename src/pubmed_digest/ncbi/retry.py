@@ -56,9 +56,7 @@ def is_transient(err: Exception) -> bool:
     Network errors always are. HTTP errors are only for retryable
     statuses. Anything else is permanent.
     """
-    if isinstance(err, TransientHTTPError):
-        return is_retryable(err.status)
-    return isinstance(err, TransientNetworkError)
+    raise NotImplementedError("D13: network errors always; HTTP errors only for retryable statuses")
 
 
 def parse_retry_after(value: str | None) -> float | None:
