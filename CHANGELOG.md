@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   every attempt, retries transient failures, and caches only successes (injected transport).
 - `ncbi.http.UrllibTransport`: stdlib HTTPS-only transport for `NCBIClient` that maps non-2xx
   responses to `TransientHTTPError` (with `Retry-After`); opener is injected so CI stays offline.
+- `ncbi.retry.TransientNetworkError`: timeouts, resets, and DNS failures from `UrllibTransport`
+  are now retried by `NCBIClient`; TLS certificate failures still surface immediately.
 - Offline benchmark fixture scaffold (`queries.jsonl`, golden case files, and
   per-query response directories) for the first Phase 1 implementation slice.
 

@@ -7,8 +7,8 @@ The order matters:
    wait on the rate limiter or count toward retries.
 2. **Rate limit every attempt.** A retry is a new request to NCBI, so
    each attempt (not each logical call) waits for a limiter slot.
-3. **Retry transient failures.** 429 and 5xx are retried with backoff;
-   anything else surfaces immediately.
+3. **Retry transient failures.** 429, 5xx, and network drops are retried
+   with backoff; anything else surfaces immediately.
 4. **Cache only successes.** A failed call never writes an entry.
 
 The HTTP layer is an injected ``Transport`` so this module never touches
@@ -37,7 +37,8 @@ type Params = Mapping[str, ParamValue]
 type Transport = Callable[[str, dict[str, ParamValue]], str]
 """Fetch ``url`` with query ``params`` and return the body text.
 
-Raises ``TransientHTTPError`` for non-2xx responses.
+Raises ``TransientHTTPError`` for non-2xx responses and
+``TransientNetworkError`` when the request never got a status.
 """
 
 
@@ -108,6 +109,7 @@ class NCBIClient:
         Raises:
             ValueError: for an unknown endpoint.
             TransientHTTPError: when NCBI fails permanently or retries run out.
+            TransientNetworkError: when the network keeps failing past retries.
         """
         url = endpoint_url(endpoint)
         cache = self._cache if use_cache else None

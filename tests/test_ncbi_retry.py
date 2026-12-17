@@ -7,9 +7,11 @@ import pytest
 from pubmed_digest.ncbi.retry import (
     RetryPolicy,
     TransientHTTPError,
+    TransientNetworkError,
     backoff_delay,
     call_with_retry,
     is_retryable,
+    is_transient,
     parse_retry_after,
 )
 
@@ -161,3 +163,60 @@ def test_single_attempt_policy_never_retries() -> None:
         call_with_retry(fn, RetryPolicy(max_attempts=1), sleep=sleep)
     assert fn.calls == 1
     assert sleep.calls == []
+
+
+# --- network errors ---------------------------------------------------------
+
+
+def test_network_error_message_names_reason() -> None:
+    err = TransientNetworkError("TimeoutError")
+    assert err.reason == "TimeoutError"
+    assert str(err) == "network error: TimeoutError"
+
+
+@pytest.mark.parametrize(
+    ("err", "expected"),
+    [
+        (TransientNetworkError("ConnectionResetError"), True),
+        (TransientHTTPError(429), True),
+        (TransientHTTPError(503), True),
+        (TransientHTTPError(404), False),
+        (KeyError("parse"), False),
+        (TimeoutError(), False),
+    ],
+)
+def test_is_transient(err: Exception, expected: bool) -> None:
+    assert is_transient(err) is expected
+
+
+def test_network_errors_are_retried_then_succeed() -> None:
+    sleep = Recorder()
+    fn = Flaky([TransientNetworkError("TimeoutError"), TransientNetworkError("gaierror")])
+    assert call_with_retry(fn, RetryPolicy(base_delay=1.0), sleep=sleep, uniform=half) == "ok"
+    assert fn.calls == 3
+    assert sleep.calls == [0.5, 1.0]
+
+
+def test_network_errors_exhaust_attempts_and_reraise_last() -> None:
+    sleep = Recorder()
+    last = TransientNetworkError("ConnectionResetError")
+    fn = Flaky([TransientNetworkError("TimeoutError"), last])
+    with pytest.raises(TransientNetworkError) as info:
+        call_with_retry(fn, RetryPolicy(max_attempts=2), sleep=sleep, uniform=half)
+    assert info.value is last
+    assert len(sleep.calls) == 1
+
+
+def test_mixed_http_and_network_errors_share_the_attempt_budget() -> None:
+    sleep = Recorder()
+    fn = Flaky([TransientHTTPError(503), TransientNetworkError("TimeoutError")])
+    with pytest.raises(TransientNetworkError):
+        call_with_retry(fn, RetryPolicy(max_attempts=2), sleep=sleep, uniform=half)
+    assert fn.calls == 2
+
+
+def test_network_error_backoff_has_no_retry_after_floor() -> None:
+    sleep = Recorder()
+    fn = Flaky([TransientNetworkError("TimeoutError")])
+    call_with_retry(fn, RetryPolicy(base_delay=4.0), sleep=sleep, uniform=lambda: 0.0)
+    assert sleep.calls == [0.0]
