@@ -13,18 +13,19 @@ batches, so a 1,000-hit search stays a handful of small GET requests.
 
 from __future__ import annotations
 
-import json
-from itertools import batched
 from typing import TYPE_CHECKING, Any
 
-from .esearch import SearchResult, dedupe_preserving_order, parse_esearch
-from .models import SummaryRecord, parse_esummary
+# D14: the finished module also imports json, itertools.batched,
+# dedupe_preserving_order, parse_esearch, and parse_esummary. Add them back
+# as you use them (ruff and pyright reject unused imports).
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from .cache import ParamValue
     from .client import NCBIClient
+    from .esearch import SearchResult
+    from .models import SummaryRecord
 
 PUBMED_DB = "pubmed"
 ESUMMARY_BATCH_SIZE = 200
@@ -79,15 +80,7 @@ def decode_json(body: str, endpoint: str) -> dict[str, Any]:
     Raises:
         ValueError: if ``body`` is not JSON or its top level is not an object.
     """
-    try:
-        payload: Any = json.loads(body)
-    except json.JSONDecodeError as exc:
-        msg = f"{endpoint} response is not JSON: {exc.msg}"
-        raise ValueError(msg) from exc
-    if not isinstance(payload, dict):
-        msg = f"{endpoint} response is not a JSON object"
-        raise ValueError(msg)
-    return payload  # pyright: ignore[reportUnknownVariableType]
+    raise NotImplementedError("D14: decode_json")
 
 
 def search_pubmed(
@@ -103,9 +96,7 @@ def search_pubmed(
     Raises:
         ValueError: for invalid params, a non-JSON body, or an ESearch error.
     """
-    params = esearch_params(term, retmax=retmax, retstart=retstart)
-    body = client.get("esearch", params, use_cache=use_cache)
-    return parse_esearch(decode_json(body, "esearch"))
+    raise NotImplementedError("D14: search_pubmed")
 
 
 def fetch_summaries(
@@ -125,12 +116,4 @@ def fetch_summaries(
     Raises:
         ValueError: if ``batch_size`` is below 1, or a body is not valid JSON.
     """
-    if batch_size < 1:
-        msg = f"batch_size must be >= 1, got {batch_size}"
-        raise ValueError(msg)
-    unique = dedupe_preserving_order(list(pmids))
-    records: list[SummaryRecord] = []
-    for batch in batched(unique, batch_size):
-        body = client.get("esummary", esummary_params(batch), use_cache=use_cache)
-        records.extend(parse_esummary(decode_json(body, "esummary")))
-    return records
+    raise NotImplementedError("D14: fetch_summaries")
