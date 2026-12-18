@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   responses to `TransientHTTPError` (with `Retry-After`); opener is injected so CI stays offline.
 - `ncbi.retry.TransientNetworkError`: timeouts, resets, and DNS failures from `UrllibTransport`
   are now retried by `NCBIClient`; TLS certificate failures still surface immediately.
+- `ncbi.eutils.search_pubmed` / `fetch_summaries`: typed ESearch and ESummary calls through
+  `NCBIClient`; ESummary PMIDs are deduped and sent in batches of 200; non-JSON bodies raise
+  `ValueError` naming the endpoint.
 - Offline benchmark fixture scaffold (`queries.jsonl`, golden case files, and
   per-query response directories) for the first Phase 1 implementation slice.
 
