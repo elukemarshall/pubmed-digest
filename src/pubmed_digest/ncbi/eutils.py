@@ -23,15 +23,19 @@ import json
 from itertools import batched
 from typing import TYPE_CHECKING, Any
 
-from .efetch import AbstractRecord, parse_efetch
 from .esearch import SearchResult, dedupe_preserving_order, parse_esearch
 from .models import SummaryRecord, parse_esummary
+
+# D15: the finished module also imports parse_efetch from .efetch (next to
+# AbstractRecord, outside TYPE_CHECKING). Add it back when fetch_abstracts
+# uses it (ruff and pyright reject unused imports).
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
     from .cache import ParamValue
     from .client import NCBIClient
+    from .efetch import AbstractRecord
 
 PUBMED_DB = "pubmed"
 ESUMMARY_BATCH_SIZE = 200
@@ -83,10 +87,7 @@ def efetch_params(pmids: Sequence[str]) -> dict[str, ParamValue]:
     Raises:
         ValueError: if ``pmids`` is empty.
     """
-    if not pmids:
-        msg = "efetch needs at least one PMID"
-        raise ValueError(msg)
-    return {"db": PUBMED_DB, "id": list(pmids), "retmode": "xml", "rettype": "abstract"}
+    raise NotImplementedError("D15: efetch_params")
 
 
 def decode_json(body: str, endpoint: str) -> dict[str, Any]:
@@ -164,10 +165,7 @@ def order_by_pmids(records: Iterable[AbstractRecord], pmids: Sequence[str]) -> l
     result never invents or reorders anything the ranker did not choose.
     Repeated PMIDs in ``pmids`` keep only their first position.
     """
-    by_pmid: dict[str, AbstractRecord] = {}
-    for record in records:
-        by_pmid.setdefault(record.pmid, record)
-    return [by_pmid[pmid] for pmid in dedupe_preserving_order(list(pmids)) if pmid in by_pmid]
+    raise NotImplementedError("D15: order_by_pmids")
 
 
 def fetch_abstracts(
@@ -189,12 +187,4 @@ def fetch_abstracts(
         ValueError: if ``batch_size`` is below 1, or a body is not valid
             PubMed XML.
     """
-    if batch_size < 1:
-        msg = f"batch_size must be >= 1, got {batch_size}"
-        raise ValueError(msg)
-    unique = dedupe_preserving_order(list(pmids))
-    records: list[AbstractRecord] = []
-    for batch in batched(unique, batch_size):
-        body = client.get("efetch", efetch_params(batch), use_cache=use_cache)
-        records.extend(parse_efetch(body))
-    return order_by_pmids(records, unique)
+    raise NotImplementedError("D15: fetch_abstracts")
