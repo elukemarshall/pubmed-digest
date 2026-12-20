@@ -1,4 +1,4 @@
-"""Tests for typed ESearch/ESummary calls through NCBIClient (fake transport, offline)."""
+"""Tests for typed ESearch/ESummary/EFetch calls through NCBIClient (fake transport, offline)."""
 
 from __future__ import annotations
 
@@ -11,12 +11,17 @@ import pytest
 
 from pubmed_digest.ncbi.cache import ParamValue, ResponseCache
 from pubmed_digest.ncbi.client import NCBIClient, endpoint_url
+from pubmed_digest.ncbi.efetch import AbstractRecord, AbstractSection
 from pubmed_digest.ncbi.eutils import (
+    EFETCH_BATCH_SIZE,
     ESUMMARY_BATCH_SIZE,
     decode_json,
+    efetch_params,
     esearch_params,
     esummary_params,
+    fetch_abstracts,
     fetch_summaries,
+    order_by_pmids,
     search_pubmed,
 )
 from pubmed_digest.ncbi.rate_limit import RateLimiter
@@ -29,6 +34,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 FIXED_NOW = dt.datetime(2026, 12, 18, tzinfo=dt.UTC)
 ESEARCH_URL = endpoint_url("esearch")
 ESUMMARY_URL = endpoint_url("esummary")
+EFETCH_URL = endpoint_url("efetch")
 
 
 def fixture_text(name: str) -> str:
@@ -51,6 +57,29 @@ def synthetic_esummary(params: dict[str, ParamValue]) -> str:
             "pubtype": ["Journal Article"],
         }
     return json.dumps({"result": result})
+
+
+def efetch_xml(pmids: list[str]) -> str:
+    """Build a minimal PubMed EFetch XML body with one article per PMID, in order."""
+    articles = "".join(
+        f"<PubmedArticle><MedlineCitation><PMID>{pmid}</PMID><Article>"
+        f"<ArticleTitle>Synthetic paper {pmid}</ArticleTitle>"
+        f"<Abstract><AbstractText>Abstract {pmid}.</AbstractText></Abstract>"
+        f"</Article></MedlineCitation></PubmedArticle>"
+        for pmid in pmids
+    )
+    return f"<PubmedArticleSet>{articles}</PubmedArticleSet>"
+
+
+def requested_ids(params: dict[str, ParamValue]) -> list[str]:
+    ids = params["id"]
+    assert isinstance(ids, list)
+    return [str(pmid) for pmid in ids]
+
+
+def reversed_efetch(params: dict[str, ParamValue]) -> str:
+    """EFetch responder that answers every PMID asked for, in reverse order."""
+    return efetch_xml(requested_ids(params)[::-1])
 
 
 class RoutingTransport:
@@ -279,3 +308,146 @@ def test_fetch_summaries_caches_each_batch(tmp_path: Path) -> None:
     fetch_summaries(client, ["1", "2", "3"], batch_size=2)
     fetch_summaries(client, ["1", "2", "3"], batch_size=2)
     assert len(transport.calls) == 2
+
+
+# --- efetch_params ---------------------------------------------------------
+
+
+def test_efetch_params_asks_for_xml_abstracts() -> None:
+    assert efetch_params(("1", "2")) == {
+        "db": "pubmed",
+        "id": ["1", "2"],
+        "retmode": "xml",
+        "rettype": "abstract",
+    }
+
+
+def test_efetch_params_rejects_empty() -> None:
+    with pytest.raises(ValueError, match="at least one PMID"):
+        efetch_params([])
+
+
+# --- order_by_pmids --------------------------------------------------------
+
+
+def record(pmid: str, title: str | None = None) -> AbstractRecord:
+    return AbstractRecord(pmid=pmid, title=title or f"Paper {pmid}")
+
+
+def test_order_by_pmids_follows_requested_order() -> None:
+    records = [record("3"), record("1"), record("2")]
+    ordered = order_by_pmids(records, ["1", "2", "3"])
+    assert [r.pmid for r in ordered] == ["1", "2", "3"]
+
+
+def test_order_by_pmids_skips_pmids_without_a_record() -> None:
+    ordered = order_by_pmids([record("2")], ["1", "2", "3"])
+    assert [r.pmid for r in ordered] == ["2"]
+
+
+def test_order_by_pmids_drops_records_nobody_asked_for() -> None:
+    ordered = order_by_pmids([record("9"), record("1")], ["1"])
+    assert [r.pmid for r in ordered] == ["1"]
+
+
+def test_order_by_pmids_first_record_wins() -> None:
+    ordered = order_by_pmids([record("1", "First"), record("1", "Second")], ["1"])
+    assert [r.title for r in ordered] == ["First"]
+
+
+def test_order_by_pmids_repeated_pmids_keep_first_position() -> None:
+    ordered = order_by_pmids([record("1"), record("2")], ["2", "1", "2"])
+    assert [r.pmid for r in ordered] == ["2", "1"]
+
+
+def test_order_by_pmids_accepts_any_iterable() -> None:
+    ordered = order_by_pmids(iter([record("2"), record("1")]), ["1", "2"])
+    assert [r.pmid for r in ordered] == ["1", "2"]
+
+
+def test_order_by_pmids_empty_inputs() -> None:
+    assert order_by_pmids([], ["1"]) == []
+    assert order_by_pmids([record("1")], []) == []
+
+
+# --- fetch_abstracts -------------------------------------------------------
+
+
+def test_fetch_abstracts_parses_fixture_and_keeps_articles_without_abstract() -> None:
+    transport = RoutingTransport(efetch=lambda _p: fixture_text("efetch_small.xml"))
+    pmids = ["90000001", "90000002", "90000003"]
+    records = fetch_abstracts(make_client(transport), pmids)
+    assert [r.pmid for r in records] == pmids
+    assert records[1].sections == [AbstractSection(text="One plain paragraph with no label.")]
+    assert not records[2].has_abstract
+    [(url, params)] = transport.calls
+    assert url == EFETCH_URL
+    assert params["id"] == pmids
+    assert params["retmode"] == "xml"
+    assert params["rettype"] == "abstract"
+
+
+def test_fetch_abstracts_returns_ranked_order_not_ncbi_order() -> None:
+    transport = RoutingTransport(efetch=lambda _p: fixture_text("efetch_small.xml"))
+    ranked = ["90000003", "90000001", "90000002"]
+    records = fetch_abstracts(make_client(transport), ranked)
+    assert [r.pmid for r in records] == ranked
+
+
+def test_fetch_abstracts_skips_pmids_ncbi_does_not_return() -> None:
+    transport = RoutingTransport(efetch=lambda _p: efetch_xml(["2"]))
+    records = fetch_abstracts(make_client(transport), ["1", "2", "3"])
+    assert [r.pmid for r in records] == ["2"]
+
+
+def test_fetch_abstracts_batches_and_keeps_order_across_batches() -> None:
+    transport = RoutingTransport(efetch=reversed_efetch)
+    pmids = ["5", "4", "3", "2", "1"]
+    records = fetch_abstracts(make_client(transport), pmids, batch_size=2)
+    assert transport.ids_per_call() == [["5", "4"], ["3", "2"], ["1"]]
+    assert [r.pmid for r in records] == pmids
+
+
+def test_fetch_abstracts_dedupes_before_batching() -> None:
+    transport = RoutingTransport(efetch=reversed_efetch)
+    records = fetch_abstracts(make_client(transport), ["1", "2", "1", "3", "2"], batch_size=2)
+    assert transport.ids_per_call() == [["1", "2"], ["3"]]
+    assert [r.pmid for r in records] == ["1", "2", "3"]
+
+
+def test_fetch_abstracts_default_batch_size_is_200() -> None:
+    transport = RoutingTransport(efetch=reversed_efetch)
+    pmids = [str(n) for n in range(1, 451)]
+    records = fetch_abstracts(make_client(transport), pmids)
+    assert EFETCH_BATCH_SIZE == 200
+    assert [len(batch) for batch in transport.ids_per_call()] == [200, 200, 50]
+    assert [r.pmid for r in records] == pmids
+
+
+def test_fetch_abstracts_empty_input_makes_no_request() -> None:
+    transport = RoutingTransport(efetch=reversed_efetch)
+    assert fetch_abstracts(make_client(transport), []) == []
+    assert transport.calls == []
+
+
+def test_fetch_abstracts_rejects_bad_batch_size_before_any_request() -> None:
+    transport = RoutingTransport(efetch=reversed_efetch)
+    with pytest.raises(ValueError, match="batch_size"):
+        fetch_abstracts(make_client(transport), ["1"], batch_size=0)
+    assert transport.calls == []
+
+
+def test_fetch_abstracts_rejects_non_xml_body() -> None:
+    transport = RoutingTransport(efetch=lambda _p: "Service Unavailable")
+    with pytest.raises(ValueError, match="did not parse"):
+        fetch_abstracts(make_client(transport), ["1"])
+
+
+def test_fetch_abstracts_caches_each_batch(tmp_path: Path) -> None:
+    transport = RoutingTransport(efetch=reversed_efetch)
+    cache = ResponseCache(tmp_path, ttl_hours=24, clock=lambda: FIXED_NOW)
+    client = make_client(transport, cache)
+    first = fetch_abstracts(client, ["1", "2", "3"], batch_size=2)
+    second = fetch_abstracts(client, ["1", "2", "3"], batch_size=2)
+    assert len(transport.calls) == 2
+    assert first == second
