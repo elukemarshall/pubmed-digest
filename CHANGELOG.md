@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ncbi.eutils.fetch_abstracts`: typed EFetch call for the ranked top-k; PMIDs are deduped and
   sent in batches of 200, and records come back in the ranker's order (`order_by_pmids`), not
   NCBI's. Articles without an abstract are kept so the digest can abstain.
+- `retrieval.pipeline.retrieve`: one query through ESearch → ESummary → `rank_hybrid` →
+  EFetch(top_k). Returns a frozen `RetrievalResult` with every stage's output, `missing_pmids`,
+  and `stage_counts()` for the structured log; a query with no hits makes a single request.
 - Offline benchmark fixture scaffold (`queries.jsonl`, golden case files, and
   per-query response directories) for the first Phase 1 implementation slice.
 
