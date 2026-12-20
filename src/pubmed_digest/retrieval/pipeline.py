@@ -22,9 +22,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from pubmed_digest.ncbi.eutils import fetch_abstracts, fetch_summaries, search_pubmed
-
-from .combined import rank_hybrid
+# D16: retrieve() needs search_pubmed, fetch_summaries, and fetch_abstracts from
+# pubmed_digest.ncbi.eutils, and rank_hybrid from .combined. Import them here.
 from .ranker import DEFAULT_HALF_LIFE_YEARS
 
 if TYPE_CHECKING:
@@ -58,8 +57,7 @@ class RetrievalResult:
     @property
     def missing_pmids(self) -> list[str]:
         """Ranked PMIDs that EFetch returned nothing for, in ranked order."""
-        fetched = {record.pmid for record in self.abstracts}
-        return [record.pmid for record in self.ranked if record.pmid not in fetched]
+        raise NotImplementedError("D16: ranked PMIDs with no abstract, in ranked order")
 
     def stage_counts(self) -> dict[str, int]:
         """Return how many items each stage produced, for the structured log.
@@ -68,13 +66,7 @@ class RetrievalResult:
         how many PMIDs this run actually asked ESummary about (at most
         ``retmax``).
         """
-        return {
-            "esearch_count": self.search.count,
-            "esearch_returned": len(self.search.pmids),
-            "summary_count": len(self.summaries),
-            "ranked_count": len(self.ranked),
-            "fetch_count": len(self.abstracts),
-        }
+        raise NotImplementedError("D16: one count per stage, keys as in the docstring and tests")
 
 
 def retrieve(
@@ -102,23 +94,6 @@ def retrieve(
             ``fetch_abstracts`` rejects: a blank query, a bad ``retmax``, an
             ESearch error, or a body that does not parse.
     """
-    if top_k < 1:
-        msg = f"top_k must be >= 1, got {top_k}"
-        raise ValueError(msg)
-
-    search = search_pubmed(client, query, retmax=retmax, use_cache=use_cache)
-    summaries = fetch_summaries(client, search.pmids, use_cache=use_cache)
-    ranked = rank_hybrid(
-        summaries,
-        today=today,
-        weights=weights,
-        half_life_years=half_life_years,
-        top_k=top_k,
-    )
-    abstracts = fetch_abstracts(client, [record.pmid for record in ranked], use_cache=use_cache)
-    return RetrievalResult(
-        search=search,
-        summaries=tuple(summaries),
-        ranked=tuple(ranked),
-        abstracts=tuple(abstracts),
+    raise NotImplementedError(
+        "D16: validate top_k, then search -> summaries -> rank_hybrid -> fetch_abstracts"
     )
