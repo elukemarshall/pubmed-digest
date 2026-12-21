@@ -27,10 +27,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .combined import SignalWeights
-
+# D17: signal_weights() builds a SignalWeights at runtime, so once you implement
+# it, move this import out of the TYPE_CHECKING block (ruff's TC rules will tell you).
 if TYPE_CHECKING:
     from pubmed_digest.config import RankingConfig, RuntimeConfig
+
+    from .combined import SignalWeights
 
 
 @dataclass(frozen=True)
@@ -45,7 +47,7 @@ class RetrievalSettings:
 
 def signal_weights(ranking: RankingConfig) -> SignalWeights:
     """Map the ``[ranking]`` table onto the ranker's ``SignalWeights``."""
-    return SignalWeights(recency=ranking.recency_weight, pub_type=ranking.pub_type_weight)
+    raise NotImplementedError("D17: recency_weight -> recency, pub_type_weight -> pub_type")
 
 
 def resolve_limit(requested: int | None, *, default: int, hard_cap: int, name: str) -> int:
@@ -57,15 +59,7 @@ def resolve_limit(requested: int | None, *, default: int, hard_cap: int, name: s
     Raises:
         ValueError: if ``requested`` is below 1 or above ``hard_cap``.
     """
-    if requested is None:
-        return default
-    if requested < 1:
-        msg = f"{name} must be >= 1, got {requested}"
-        raise ValueError(msg)
-    if requested > hard_cap:
-        msg = f"{name} must be <= {hard_cap} (hard cap in models.toml), got {requested}"
-        raise ValueError(msg)
-    return requested
+    raise NotImplementedError("D17: None -> default; reject < 1 and > hard_cap; else requested")
 
 
 def retrieval_settings(
@@ -79,20 +73,6 @@ def retrieval_settings(
     Raises:
         ValueError: if ``retmax`` or ``top_k`` is below 1 or above its hard cap.
     """
-    ncbi = config.ncbi
-    return RetrievalSettings(
-        retmax=resolve_limit(
-            retmax,
-            default=ncbi.esearch_retmax_default,
-            hard_cap=ncbi.esearch_retmax_hard_cap,
-            name="retmax",
-        ),
-        top_k=resolve_limit(
-            top_k,
-            default=ncbi.top_k_default,
-            hard_cap=ncbi.top_k_hard_cap,
-            name="top_k",
-        ),
-        weights=signal_weights(config.ranking),
-        half_life_years=config.ranking.half_life_years,
+    raise NotImplementedError(
+        "D17: resolve retmax and top_k against [ncbi], weights and half-life from [ranking]"
     )
