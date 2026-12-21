@@ -29,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   NCBI's. Articles without an abstract are kept so the digest can abstain.
 - Offline benchmark fixture scaffold (`queries.jsonl`, golden case files, and
   per-query response directories) for the first Phase 1 implementation slice.
+- `retrieval.settings.retrieval_settings`: builds frozen `RetrievalSettings` (retmax, top_k,
+  signal weights, half-life) from `models.toml`, with optional CLI overrides; an override below 1
+  or above the `[ncbi]` hard cap raises `ValueError` instead of being clamped.
 
 ## [0.1.0] - 2026-04-30
 
