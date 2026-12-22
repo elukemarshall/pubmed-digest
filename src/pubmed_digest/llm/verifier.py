@@ -45,7 +45,7 @@ class CitationReport:
 
 def cited_pmids(text: str) -> tuple[str, ...]:
     """Return the PMIDs cited inline in ``text``, deduplicated, in first-seen order."""
-    return tuple(dict.fromkeys(_CITATION.findall(text)))
+    raise NotImplementedError("D18: find every _CITATION match, then dedupe keeping order")
 
 
 def split_sentences(text: str) -> tuple[str, ...]:
@@ -56,19 +56,7 @@ def split_sentences(text: str) -> tuple[str, ...]:
     Periods inside numbers ("0.05") and after a known abbreviation ("et al.") do
     not end a sentence.
     """
-    sentences: list[str] = []
-    for line in text.splitlines():
-        start = 0
-        for match in _SENTENCE_END.finditer(line):
-            last_word = line[start : match.start() + 1].split()[-1]
-            if last_word.lstrip("(").lower() in _ABBREVIATIONS:
-                continue
-            sentences.append(line[start : match.end()].strip())
-            start = match.end()
-        remainder = line[start:].strip()
-        if remainder:
-            sentences.append(remainder)
-    return tuple(sentences)
+    raise NotImplementedError("D18: walk _SENTENCE_END matches line by line")
 
 
 def check_citations(digest: Digest) -> CitationReport:
@@ -77,15 +65,4 @@ def check_citations(digest: Digest) -> CitationReport:
     Unknown PMIDs are collected from the inline markers and from
     ``digest.citations``, because the model fills in both and either can invent one.
     """
-    allowed = {card.pmid for card in digest.paper_cards}
-    cited = dict.fromkeys(
-        (*cited_pmids(digest.cross_paper_synthesis), *(c.pmid for c in digest.citations))
-    )
-    return CitationReport(
-        uncited_sentences=tuple(
-            sentence
-            for sentence in split_sentences(digest.cross_paper_synthesis)
-            if not cited_pmids(sentence)
-        ),
-        unknown_pmids=tuple(pmid for pmid in cited if pmid not in allowed),
-    )
+    raise NotImplementedError("D18: compare cited PMIDs with the paper cards")
