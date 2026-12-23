@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   structured-output grounding, model routing, and benchmark methodology.
 - ADR 0005 preserves the inherited toolchain rationale (formerly ADR 0001).
 - Runtime `pydantic` dependency for typed domain and config models.
+- `digest.export.to_markdown` / `to_json`: pure exporters for a finished `Digest`. PubMed and
+  model text is escaped, and only PMIDs on a paper card become PubMed links.
 - `models.toml` scaffold with validated role, budget, and NCBI runtime config.
 - `[ranking]` table in `models.toml` validated by `RankingConfig` (half-life and signal weights).
 - `ncbi.client.NCBIClient`: one E-utilities entry point that checks the cache, rate-limits
