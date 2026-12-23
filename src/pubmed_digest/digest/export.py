@@ -37,10 +37,7 @@ def escape_markdown(text: str) -> str:
     Runs of whitespace, including line breaks, become a single space, so a field
     can never start a new Markdown block.
     """
-    line = " ".join(text.split())
-    line = _INLINE_MARKUP.sub(lambda match: "\\" + match[0], line)
-    # The backslash goes before the last character: "2." must become "2\.".
-    return _LEADING_MARKER.sub(lambda match: match[0][:-1] + "\\" + match[0][-1], line)
+    raise NotImplementedError("D19: collapse whitespace, then escape inline, then leading")
 
 
 def link_citations(text: str, known_pmids: Collection[str]) -> str:
@@ -49,11 +46,7 @@ def link_citations(text: str, known_pmids: Collection[str]) -> str:
     Only PMIDs in ``known_pmids`` are linked. An invented PMID usually belongs to
     some real, unrelated paper, so a link would make a bad citation look checked.
     """
-
-    def link(match: re.Match[str]) -> str:
-        return _pubmed_link(match[1]) if match[1] in known_pmids else match[0]
-
-    return _ESCAPED_CITATION.sub(link, escape_markdown(text))
+    raise NotImplementedError("D19: escape first, then link the known markers")
 
 
 def card_to_markdown(number: int, card: PaperCard) -> str:
@@ -80,31 +73,12 @@ def to_markdown(digest: Digest) -> str:
     are rendered as "None reported." rather than dropped, so the reader can tell
     that the model listed nothing from the exporter leaving something out.
     """
-    known_pmids = {card.pmid for card in digest.paper_cards}
-    synthesis = digest.cross_paper_synthesis.splitlines()
-    blocks = [
-        f"# {escape_markdown(digest.query)}",
-        "## Synthesis",
-        *(link_citations(line, known_pmids) for line in synthesis if line.strip()),
-        "## Not answered",
-        _bullets(escape_markdown(item) for item in digest.abstentions),
-        "## Citations",
-        _bullets(
-            link_citations(f"[PMID:{citation.pmid}] {citation.claim}", known_pmids)
-            for citation in digest.citations
-        ),
-        "## Papers",
-        *(
-            card_to_markdown(number, card)
-            for number, card in enumerate(digest.paper_cards, start=1)
-        ),
-    ]
-    return "\n\n".join(blocks) + "\n"
+    raise NotImplementedError("D19: build a list of blocks, then join them")
 
 
 def to_json(digest: Digest) -> str:
     """Render a digest as indented JSON that ``Digest.model_validate_json`` reads back."""
-    return digest.model_dump_json(indent=2) + "\n"
+    raise NotImplementedError("D19: Pydantic already does this in one call")
 
 
 def _pubmed_link(pmid: str) -> str:
