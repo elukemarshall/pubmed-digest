@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `[ranking]` table in `models.toml` validated by `RankingConfig` (half-life and signal weights).
 - `ncbi.client.NCBIClient`: one E-utilities entry point that checks the cache, rate-limits
   every attempt, retries transient failures, and caches only successes (injected transport).
+- `digest.metadata.check_metadata`: reports paper-card metadata that differs from the ESummary
+  record, and cards for papers the run never retrieved (ADR-0002 rule 3). An author list may be
+  shortened only if it ends in "et al.".
 - `ncbi.http.UrllibTransport`: stdlib HTTPS-only transport for `NCBIClient` that maps non-2xx
   responses to `TransientHTTPError` (with `Retry-After`); opener is injected so CI stays offline.
 - `ncbi.retry.TransientNetworkError`: timeouts, resets, and DNS failures from `UrllibTransport`
