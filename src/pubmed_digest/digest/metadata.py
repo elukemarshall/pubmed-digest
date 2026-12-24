@@ -85,13 +85,7 @@ def authors_match(card_authors: Sequence[str], record_authors: Sequence[str]) ->
     must name at least one author, name them in the record's order from the
     first, and leave someone out. Dropping authors without saying so fails.
     """
-    card_names, card_truncated = split_et_al(card_authors)
-    record_names, record_truncated = split_et_al(record_authors)
-    if not card_truncated:
-        return not record_truncated and card_names == record_names
-    if not card_names or card_names != record_names[: len(card_names)]:
-        return False
-    return record_truncated or len(card_names) < len(record_names)
+    raise NotImplementedError("D20: compare the two author lists")
 
 
 def compare_card(card: PaperCard, record: SummaryRecord) -> tuple[FieldMismatch, ...]:
@@ -100,21 +94,7 @@ def compare_card(card: PaperCard, record: SummaryRecord) -> tuple[FieldMismatch,
     Raises:
         ValueError: if the two describe different papers.
     """
-    if card.pmid != record.pmid:
-        msg = f"cannot compare card {card.pmid} with record {record.pmid}"
-        raise ValueError(msg)
-    mismatches: list[FieldMismatch] = []
-    for field in METADATA_FIELDS:
-        expected = freeze(getattr(record, field))
-        actual = freeze(getattr(card, field))
-        same = (
-            authors_match(card.authors, record.authors)
-            if field == "authors"
-            else actual == expected
-        )
-        if not same:
-            mismatches.append(FieldMismatch(card.pmid, field, expected, actual))
-    return tuple(mismatches)
+    raise NotImplementedError("D20: report every field that differs")
 
 
 def check_metadata(digest: Digest, records: Iterable[SummaryRecord]) -> MetadataReport:
@@ -124,13 +104,4 @@ def check_metadata(digest: Digest, records: Iterable[SummaryRecord]) -> Metadata
     every search hit. A card whose PMID is not among them has nothing to compare
     with, so its PMID is reported instead of being skipped.
     """
-    by_pmid = {record.pmid: record for record in records}
-    mismatches: list[FieldMismatch] = []
-    unknown: dict[str, None] = {}
-    for card in digest.paper_cards:
-        record = by_pmid.get(card.pmid)
-        if record is None:
-            unknown[card.pmid] = None
-        else:
-            mismatches.extend(compare_card(card, record))
-    return MetadataReport(mismatches=tuple(mismatches), unknown_pmids=tuple(unknown))
+    raise NotImplementedError("D20: check every card in the digest")
