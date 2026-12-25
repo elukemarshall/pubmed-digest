@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Spawned from the Fabrica template; renamed package to `pubmed_digest`.
+- `retrieval.relevance.relevance_weights`: BM25 match between the query and each title, scaled to
+  `[0, 1]` over the candidate set (ADR-0001 keyword signal). `rank_hybrid` does not use it yet.
 - `docs/SPEC.md` and ADRs 0001–0004 covering metadata-first retrieval,
   structured-output grounding, model routing, and benchmark methodology.
 - ADR 0005 preserves the inherited toolchain rationale (formerly ADR 0001).
