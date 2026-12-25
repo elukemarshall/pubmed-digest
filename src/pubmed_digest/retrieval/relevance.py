@@ -23,9 +23,7 @@ scores titles only.
 
 from __future__ import annotations
 
-import math
 import re
-from collections import Counter
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -71,10 +69,7 @@ def inverse_document_frequency(containing: int, total: int) -> float:
     Raises:
         ValueError: if ``containing`` is negative or larger than ``total``.
     """
-    if not 0 <= containing <= total:
-        msg = f"containing must be between 0 and {total}, got {containing}"
-        raise ValueError(msg)
-    return math.log(1 + (total - containing + 0.5) / (containing + 0.5))
+    raise NotImplementedError("D21: turn the two counts into a weight")
 
 
 def bm25_scores(query: str, titles: Sequence[str]) -> list[float]:
@@ -83,21 +78,7 @@ def bm25_scores(query: str, titles: Sequence[str]) -> list[float]:
     Scores are zero or higher with no fixed maximum. A term repeated in the
     query counts once. A title sharing no term with the query scores 0.0.
     """
-    counts = [Counter(tokenize(title)) for title in titles]
-    lengths = [count.total() for count in counts]
-    if not any(lengths):
-        return [0.0] * len(titles)
-    average_length = sum(lengths) / len(lengths)
-
-    scores = [0.0] * len(titles)
-    for term in dict.fromkeys(tokenize(query)):
-        containing = sum(term in count for count in counts)
-        idf = inverse_document_frequency(containing, len(titles))
-        for i, (count, length) in enumerate(zip(counts, lengths, strict=True)):
-            tf = count[term]
-            length_factor = 1 - B + B * length / average_length
-            scores[i] += idf * tf * (K1 + 1) / (tf + K1 * length_factor)
-    return scores
+    raise NotImplementedError("D21: add up the query terms for each title")
 
 
 def relevance_weights(query: str, records: Iterable[SummaryRecord]) -> dict[str, float]:
@@ -107,12 +88,7 @@ def relevance_weights(query: str, records: Iterable[SummaryRecord]) -> dict[str,
     set. The best match always gets 1.0, which means "best of these", not "a
     good match". When no title matches at all, every weight is 0.0.
     """
-    candidates = list(records)
-    scores = bm25_scores(query, [record.title for record in candidates])
-    best = max(scores, default=0.0)
-    if best == 0.0:
-        return {record.pmid: 0.0 for record in candidates}
-    return {record.pmid: score / best for record, score in zip(candidates, scores, strict=True)}
+    raise NotImplementedError("D21: scale the scores to 0..1 by PMID")
 
 
 def rank_by_relevance(query: str, records: Iterable[SummaryRecord]) -> list[SummaryRecord]:
