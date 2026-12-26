@@ -1,0 +1,7 @@
+Question: $query
+
+Allowed PMIDs: $pmids
+
+$papers
+
+Answer the question from the papers above. Cite every sentence.
