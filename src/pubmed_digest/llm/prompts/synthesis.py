@@ -12,10 +12,7 @@ in a card can close its own block and pose as instructions.
 
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING
-
-from .template import load_template
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -46,9 +43,7 @@ def format_paper(card: PaperCard) -> str:
     text still decodes to the original, but it can no longer end the block. A
     lone ``<`` is left alone so that "p<0.05" stays readable.
     """
-    evidence = {field: getattr(card, field) for field in SYNTHESIS_FIELDS}
-    body = json.dumps(evidence, ensure_ascii=False, indent=2).replace("</", "<\\/")
-    return f'<paper pmid="{card.pmid}">\n{body}\n</paper>'
+    raise NotImplementedError("D22: write the card as escaped JSON inside a paper block")
 
 
 def synthesis_prompt(query: str, cards: Sequence[PaperCard]) -> RenderedPrompt:
@@ -59,21 +54,4 @@ def synthesis_prompt(query: str, cards: Sequence[PaperCard]) -> RenderedPrompt:
     Raises:
         ValueError: if ``query`` is blank, ``cards`` is empty, or a PMID repeats.
     """
-    question = query.strip()
-    if not question:
-        msg = "query must not be blank"
-        raise ValueError(msg)
-    if not cards:
-        msg = "cannot synthesize without paper cards"
-        raise ValueError(msg)
-    pmids = [card.pmid for card in cards]
-    if len(set(pmids)) != len(pmids):
-        msg = f"paper cards repeat a PMID: {pmids}"
-        raise ValueError(msg)
-    return load_template("synthesis").render(
-        {
-            "query": question,
-            "pmids": ", ".join(pmids),
-            "papers": "\n\n".join(format_paper(card) for card in cards),
-        }
-    )
+    raise NotImplementedError("D22: reject bad input, then render the synthesis template")

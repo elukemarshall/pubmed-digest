@@ -10,11 +10,8 @@ never changes between runs. ``user.txt`` has ``$name`` placeholders for the data
 
 from __future__ import annotations
 
-import hashlib
-import json
 from dataclasses import dataclass
 from importlib import resources
-from string import Template
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -50,8 +47,7 @@ class PromptTemplate:
         the other changes the version. The name is left out: renaming a prompt
         does not change what the model reads.
         """
-        material = json.dumps([self.system, self.user])
-        return hashlib.sha256(material.encode("utf-8")).hexdigest()[:VERSION_LENGTH]
+        raise NotImplementedError("D22: hash the template text")
 
     def render(self, values: Mapping[str, str]) -> RenderedPrompt:
         """Fill the user message's placeholders with ``values``.
@@ -62,19 +58,7 @@ class PromptTemplate:
         Raises:
             ValueError: if ``values`` is missing a placeholder or has an extra one.
         """
-        template = Template(self.user)
-        expected, supplied = set(template.get_identifiers()), set(values)
-        if expected != supplied:
-            missing = sorted(expected - supplied)
-            extra = sorted(supplied - expected)
-            msg = f"prompt {self.name!r}: missing values {missing}, unexpected values {extra}"
-            raise ValueError(msg)
-        return RenderedPrompt(
-            name=self.name,
-            version=self.version,
-            system=self.system,
-            user=template.substitute(values),
-        )
+        raise NotImplementedError("D22: check the placeholder names, then fill them in once")
 
 
 def load_template(name: str) -> PromptTemplate:
