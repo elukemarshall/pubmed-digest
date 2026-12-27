@@ -13,8 +13,6 @@ hashes, never the prompt text, and no API key belongs in an :class:`LLMRequest`.
 from __future__ import annotations
 
 import datetime as dt
-import hashlib
-import json
 import math
 import sqlite3
 from contextlib import closing, contextmanager
@@ -78,17 +76,7 @@ class LLMRequest:
         a model writes its answer in that order, so reordering the fields can
         change what it says.
         """
-        material = json.dumps(
-            [
-                self.model,
-                self.prompt_version,
-                self.system,
-                self.user,
-                float(self.temperature),
-                self.schema,
-            ]
-        )
-        return hashlib.sha256(material.encode("utf-8")).hexdigest()
+        raise NotImplementedError("D23: write the fields as one JSON list, then hash it")
 
 
 class LLMCache:
@@ -112,11 +100,7 @@ class LLMCache:
 
     def get(self, request: LLMRequest) -> str | None:
         """Return the stored answer for ``request``, or ``None`` on a miss."""
-        with self._open() as db:
-            row = db.execute(
-                "SELECT answer FROM llm_answers WHERE key = ?", (request.key,)
-            ).fetchone()
-        return None if row is None else row[0]
+        raise NotImplementedError("D23: select the answer by key, using a placeholder")
 
     def put(self, request: LLMRequest, answer: str) -> None:
         """Store ``answer`` for ``request``, replacing any earlier one.
@@ -125,23 +109,4 @@ class LLMCache:
             ValueError: if ``answer`` is blank. An empty reply is a failed
                 call, and caching it would repeat the failure on every run.
         """
-        if not answer.strip():
-            msg = "refusing to cache a blank answer"
-            raise ValueError(msg)
-        with self._open() as db:
-            db.execute(
-                """
-                INSERT INTO llm_answers (key, model, prompt_version, answer, stored_at)
-                VALUES (?, ?, ?, ?, ?)
-                ON CONFLICT (key) DO UPDATE SET
-                    answer = excluded.answer,
-                    stored_at = excluded.stored_at
-                """,
-                (
-                    request.key,
-                    request.model,
-                    request.prompt_version,
-                    answer,
-                    self._clock().isoformat(),
-                ),
-            )
+        raise NotImplementedError("D23: refuse a blank answer, then insert or update the row")
