@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `docs/SPEC.md` and ADRs 0001–0004 covering metadata-first retrieval,
   structured-output grounding, model routing, and benchmark methodology.
 - ADR 0005 preserves the inherited toolchain rationale (formerly ADR 0001).
+- `logging.setup_logging` / `timed`: structured logs as one JSON object per line on stderr, with a
+  `run_id`, latency, and tracebacks (SPEC §8). `*_API_KEY` values are masked everywhere in a line.
+  Nothing in the pipeline logs yet.
 - Runtime `pydantic` dependency for typed domain and config models.
 - `models.toml` scaffold with validated role, budget, and NCBI runtime config.
 - `[ranking]` table in `models.toml` validated by `RankingConfig` (half-life and signal weights).
