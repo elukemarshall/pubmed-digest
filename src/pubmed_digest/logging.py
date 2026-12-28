@@ -18,15 +18,12 @@ Logs go to stderr. Stdout belongs to the digest itself.
 
 from __future__ import annotations
 
-import datetime as dt
-import json
 import logging
-import math
 import time
 import uuid
-from collections.abc import Mapping
+from collections.abc import Mapping  # noqa: TC003 - clean() needs it; then drop this note
 from contextlib import contextmanager
-from typing import TYPE_CHECKING, TextIO, cast
+from typing import TYPE_CHECKING, TextIO
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Generator
@@ -53,10 +50,7 @@ def mask(text: str, secrets: Collection[str]) -> str:
     Longer secrets go first, so one key that starts with another is masked
     whole. Empty secrets are skipped.
     """
-    for secret in sorted(secrets, key=len, reverse=True):
-        if secret:
-            text = text.replace(secret, MASK)
-    return text
+    raise NotImplementedError("D24: replace each secret with MASK, longest first")
 
 
 def clean(value: object, secrets: Collection[str]) -> object:
@@ -67,18 +61,7 @@ def clean(value: object, secrets: Collection[str]) -> object:
     path, an exception, ``nan``) becomes masked text, so logging an odd value
     never fails and never leaks. ``value`` itself is not changed.
     """
-    if isinstance(value, str):
-        return mask(value, secrets)
-    if isinstance(value, Mapping):
-        items = cast("Mapping[object, object]", value).items()
-        return {mask(str(key), secrets): clean(item, secrets) for key, item in items}
-    if isinstance(value, list | tuple):
-        return [clean(item, secrets) for item in cast("list[object]", value)]
-    if value is None or isinstance(value, int):
-        return value
-    if isinstance(value, float) and math.isfinite(value):
-        return value
-    return mask(str(value), secrets)
+    raise NotImplementedError("D24: mask text, walk mappings and lists, turn the rest into text")
 
 
 class JsonFormatter(logging.Formatter):
@@ -95,19 +78,7 @@ class JsonFormatter(logging.Formatter):
         ``data`` is whatever the caller passed as ``extra={"data": {...}}``, or
         ``{}``. ``error`` holds the traceback and appears only when there is one.
         """
-        line: dict[str, object] = {
-            "ts": dt.datetime.fromtimestamp(record.created, tz=dt.UTC).isoformat(
-                timespec="milliseconds"
-            ),
-            "level": record.levelname,
-            "logger": record.name,
-            "event": record.getMessage(),
-            "run_id": self._run_id,
-            "data": getattr(record, "data", {}),
-        }
-        if record.exc_info:
-            line["error"] = self.formatException(record.exc_info)
-        return json.dumps(clean(line, self._secrets))
+        raise NotImplementedError("D24: build the dict, clean it, then dump it as JSON")
 
 
 def setup_logging(
@@ -152,16 +123,8 @@ def timed(
             result = search_pubmed(client, query, retmax=200)
             data["esearch_count"] = len(result.pmids)
     """
-    fields = dict(data or {})
-    start = clock()
-    try:
-        yield fields
-    except Exception:
-        fields["latency_ms"] = elapsed_ms(start, clock())
-        logger.exception(event, extra={"data": fields})
-        raise
-    fields["latency_ms"] = elapsed_ms(start, clock())
-    logger.info(event, extra={"data": fields})
+    raise NotImplementedError("D24: time the block, log it once, and re-raise any failure")
+    yield {}  # keeps this a generator until you write your own yield
 
 
 def elapsed_ms(start: float, end: float) -> float:
