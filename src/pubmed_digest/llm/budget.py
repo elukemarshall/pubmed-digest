@@ -34,14 +34,7 @@ def to_usd(amount: float | None) -> Decimal:
             LiteLLM reports ``None`` when it has no price for a model. That
             means "unknown", and counting it as free would switch the cap off.
     """
-    if amount is None:
-        msg = "cost is unknown, so the budget cannot be enforced"
-        raise ValueError(msg)
-    usd = Decimal(str(amount))
-    if not usd.is_finite() or usd < 0:
-        msg = f"cost must be a finite number >= 0, got {amount}"
-        raise ValueError(msg)
-    return usd
+    raise NotImplementedError("D25: turn a cost into an exact Decimal, or refuse it")
 
 
 class BudgetExceededError(RuntimeError):
@@ -78,8 +71,7 @@ class Budget:
         Raises:
             BudgetExceededError: if the cap is or would be broken.
         """
-        if self.spent + estimate > self.cap:
-            raise BudgetExceededError(self.name, cap=self.cap, spent=self.spent, estimate=estimate)
+        raise NotImplementedError("D25: raise BudgetExceededError if this would pass the cap")
 
 
 class RunBudget:
@@ -99,16 +91,7 @@ class RunBudget:
         Raises:
             ValueError: if the role is budgeted per card and ``pmid`` is missing.
         """
-        role_config = self._config.role(role)
-        name = role
-        if role_config.budget_kind == "per_card":
-            if not pmid:
-                msg = f"the {role} role is budgeted per card, so a pmid is required"
-                raise ValueError(msg)
-            name = f"{role} {pmid}"
-        if name not in self._role_budgets:
-            self._role_budgets[name] = Budget(name, role_config.budget_usd)
-        return [self.run, self._role_budgets[name]]
+        raise NotImplementedError("D25: find or create the budgets this call counts against")
 
     def before_call(
         self, role: RoleName, estimate_usd: float | None, *, pmid: str | None = None
@@ -135,9 +118,4 @@ class RunBudget:
             BudgetExceededError: if a budget is now over its cap.
             ValueError: if the cost is unknown or not a valid amount.
         """
-        cost = to_usd(cost_usd)
-        budgets = self.budgets_for(role, pmid)
-        for budget in budgets:
-            budget.add(cost)
-        for budget in budgets:
-            budget.check()
+        raise NotImplementedError("D25: record the real cost, then check every budget")
