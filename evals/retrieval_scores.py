@@ -32,10 +32,7 @@ def top_k_unique(ranked: Iterable[str], k: int) -> list[str]:
     Raises:
         ValueError: if ``k`` is below 1.
     """
-    if k < 1:
-        msg = f"k must be at least 1, got {k}"
-        raise ValueError(msg)
-    return list(dict.fromkeys(ranked))[:k]
+    raise NotImplementedError("D26: drop repeats, then keep the first k")
 
 
 def recall_at_k(ranked: Iterable[str], relevant: Collection[str], k: int) -> float | None:
@@ -46,11 +43,7 @@ def recall_at_k(ranked: Iterable[str], relevant: Collection[str], k: int) -> flo
     Raises:
         ValueError: if ``k`` is below 1.
     """
-    top = top_k_unique(ranked, k)
-    wanted = set(relevant)
-    if not wanted:
-        return None
-    return len(wanted.intersection(top)) / len(wanted)
+    raise NotImplementedError("D26: relevant papers found / all relevant papers")
 
 
 def precision_at_k(ranked: Iterable[str], relevant: Collection[str], k: int) -> float | None:
@@ -65,21 +58,12 @@ def precision_at_k(ranked: Iterable[str], relevant: Collection[str], k: int) -> 
     Raises:
         ValueError: if ``k`` is below 1.
     """
-    top = top_k_unique(ranked, k)
-    wanted = set(relevant)
-    if not wanted:
-        return None
-    if not top:
-        return 0.0
-    return len(wanted.intersection(top)) / len(top)
+    raise NotImplementedError("D26: relevant papers found / papers in the top k")
 
 
 def mean_defined(values: Iterable[float | None]) -> float | None:
     """Average the values that are not ``None``; ``None`` if there are none left."""
-    defined = [value for value in values if value is not None]
-    if not defined:
-        return None
-    return sum(defined) / len(defined)
+    raise NotImplementedError("D26: average the scores that exist")
 
 
 @dataclass(frozen=True)
