@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spawned from the Fabrica template; renamed package to `pubmed_digest`.
 - `docs/SPEC.md` and ADRs 0001–0004 covering metadata-first retrieval,
   structured-output grounding, model routing, and benchmark methodology.
+- `evals.retrieval_scores`: recall@k and precision@k for the ranker (ADR-0004 axis 1), per query
+  and averaged. A query with no relevant papers scores `None` and is left out of the average;
+  golden cases nobody has labeled yet are refused. The benchmark does not call it yet.
 - ADR 0005 preserves the inherited toolchain rationale (formerly ADR 0001).
 - Runtime `pydantic` dependency for typed domain and config models.
 - `models.toml` scaffold with validated role, budget, and NCBI runtime config.

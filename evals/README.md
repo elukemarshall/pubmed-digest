@@ -12,6 +12,9 @@ any live PubMed capture or live LLM comparison work begins.
   ESearch, ESummary, and EFetch payloads captured later.
 - `benchmark.py` loads those files and writes a dated fixture-readiness report
   to `evals/results/`.
+- `retrieval_scores.py` computes recall@k and precision@k for a ranked list of
+  PMIDs. `benchmark.py` does not call it yet, because every golden case is still
+  a scaffold with no relevant PMIDs to score against.
 
 ## Running
 
