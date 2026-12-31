@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   every attempt, retries transient failures, and caches only successes (injected transport).
 - `ncbi.http.UrllibTransport`: stdlib HTTPS-only transport for `NCBIClient` that maps non-2xx
   responses to `TransientHTTPError` (with `Retry-After`); opener is injected so CI stays offline.
+- `evals.replay.frozen_client`: an `NCBIClient` that answers only from captured PubMed responses,
+  which never expire (ADR-0004). A missing or damaged response, or any attempt to reach the
+  network, stops the run. No responses are captured yet, so the benchmark does not use it.
 - `ncbi.retry.TransientNetworkError`: timeouts, resets, and DNS failures from `UrllibTransport`
   are now retried by `NCBIClient`; TLS certificate failures still surface immediately.
 - `ncbi.eutils.search_pubmed` / `fetch_summaries`: typed ESearch and ESummary calls through
