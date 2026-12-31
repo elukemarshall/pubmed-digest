@@ -18,10 +18,9 @@ captured with ``retmax=20``.
 
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING, Any, NoReturn
 
-from pubmed_digest.ncbi.cache import ResponseCache, canonical_params
+from pubmed_digest.ncbi.cache import ResponseCache
 from pubmed_digest.ncbi.client import NCBIClient
 from pubmed_digest.ncbi.rate_limit import RateLimiter
 from pubmed_digest.ncbi.retry import RetryPolicy
@@ -51,16 +50,7 @@ def read_body(text: str, name: str) -> str:
         FrozenFixtureError: if ``text`` is not a JSON object with a string
             ``payload``.
     """
-    try:
-        entry: Any = json.loads(text)
-        payload: Any = entry["payload"]
-    except (json.JSONDecodeError, KeyError, TypeError) as exc:
-        msg = f"captured response {name} is damaged"
-        raise FrozenFixtureError(msg) from exc
-    if not isinstance(payload, str):
-        msg = f"captured response {name} is damaged: payload is not text"
-        raise FrozenFixtureError(msg)
-    return payload
+    raise NotImplementedError("D27: return the string under payload, or raise FrozenFixtureError")
 
 
 class FrozenResponses(ResponseCache):
@@ -81,12 +71,7 @@ class FrozenResponses(ResponseCache):
             FrozenFixtureError: if the file exists but is damaged.
             ValueError: if ``key`` is not a request key.
         """
-        path = self.path_for(key)
-        try:
-            text = path.read_text(encoding="utf-8")
-        except FileNotFoundError:
-            return None
-        return read_body(text, path.name)
+        raise NotImplementedError("D27: read the file for this key, or return None if missing")
 
     def put(self, key: str, payload: Any) -> NoReturn:
         """Refuse to write: an eval run must not change its own fixtures."""
@@ -100,8 +85,7 @@ def describe_request(url: str, params: Mapping[str, ParamValue]) -> str:
     This is the same text the request key is a hash of, so two requests with
     the same description share one captured file. Credentials are left out.
     """
-    endpoint = url.rsplit("/", maxsplit=1)[-1].removesuffix(".fcgi")
-    return f"{endpoint}?{canonical_params(params)}"
+    raise NotImplementedError("D27: join the endpoint name and the canonical params with a ?")
 
 
 def refuse_network(url: str, params: Mapping[str, ParamValue]) -> NoReturn:
@@ -113,8 +97,7 @@ def refuse_network(url: str, params: Mapping[str, ParamValue]) -> NoReturn:
     Raises:
         FrozenFixtureError: always, naming the request that had no response.
     """
-    msg = f"no captured response for {describe_request(url, params)}"
-    raise FrozenFixtureError(msg)
+    raise NotImplementedError("D27: raise FrozenFixtureError naming the request")
 
 
 def no_wait(_seconds: float) -> None:
