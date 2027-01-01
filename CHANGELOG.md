@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- `ncbi.credentials`: `NCBI_API_KEY` and `NCBI_EMAIL` are read from the environment and never
+  printed. `build_client` gives the same key to the rate limiter and the client. Adds `.env.example`.
+
 ### Added
 - Spawned from the Fabrica template; renamed package to `pubmed_digest`.
 - `docs/SPEC.md` and ADRs 0001–0004 covering metadata-first retrieval,

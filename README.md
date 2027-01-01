@@ -47,6 +47,16 @@ structured output makes the result reusable in downstream tools.
 - [`docs/adr/0005-toolchain.md`](docs/adr/0005-toolchain.md) — toolchain
   inherited from the Fabrica template.
 
+## Configuration
+
+Both variables are optional. Copy `.env.example` to `.env` (ignored by git), fill
+in what you have, and load it with `uv run --env-file .env <command>`.
+
+| Variable | What it does |
+|---|---|
+| `NCBI_API_KEY` | Raises the NCBI limit from 3 to 10 requests per second. |
+| `NCBI_EMAIL` | Lets NCBI contact you before blocking a misbehaving script. |
+
 ## Development
 
 ```bash
