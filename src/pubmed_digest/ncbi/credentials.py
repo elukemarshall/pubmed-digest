@@ -18,17 +18,10 @@ Two rules:
 
 from __future__ import annotations
 
-import os
 import time
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
-
-from .cache import ResponseCache
-from .client import NCBIClient
-from .http import UrllibTransport
-from .rate_limit import RateLimiter
-from .retry import RetryPolicy
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -36,7 +29,7 @@ if TYPE_CHECKING:
 
     from pubmed_digest.config import NCBIConfig
 
-    from .client import Transport
+    from .client import NCBIClient, Transport
     from .rate_limit import MonotonicClock, Sleeper
 
 API_KEY_VAR = "NCBI_API_KEY"
@@ -58,7 +51,7 @@ class NCBICredentials(BaseModel):
 
     def reveal_api_key(self) -> str | None:
         """Return the real key, or None. The only way to read it in plain text."""
-        return None if self.api_key is None else self.api_key.get_secret_value()
+        raise NotImplementedError("D28: return the real key, or None if there is no key")
 
 
 def read_setting(name: str, environ: Mapping[str, str]) -> str | None:
@@ -71,13 +64,7 @@ def read_setting(name: str, environ: Mapping[str, str]) -> str | None:
         ValueError: if whitespace is left inside the value, which means a bad
             paste. The message names the variable and never quotes the value.
     """
-    value = environ.get(name, "").strip()
-    if not value:
-        return None
-    if len(value.split()) > 1:
-        msg = f"{name} has whitespace inside it; check for a bad paste"
-        raise ValueError(msg)
-    return value
+    raise NotImplementedError("D28: strip, treat blank as unset, reject inner whitespace")
 
 
 def load_credentials(environ: Mapping[str, str] | None = None) -> NCBICredentials:
@@ -86,12 +73,7 @@ def load_credentials(environ: Mapping[str, str] | None = None) -> NCBICredential
     Raises:
         ValueError: if either variable has whitespace inside it.
     """
-    source = os.environ if environ is None else environ
-    api_key = read_setting(API_KEY_VAR, source)
-    return NCBICredentials(
-        api_key=None if api_key is None else SecretStr(api_key),
-        email=read_setting(EMAIL_VAR, source),
-    )
+    raise NotImplementedError("D28: read both variables and wrap the key in SecretStr")
 
 
 def build_client(
@@ -109,14 +91,4 @@ def build_client(
     ``cache_dir=None`` means no cache. ``transport=None`` means real HTTPS.
     Building a client makes no request.
     """
-    api_key = credentials.reveal_api_key()
-    cache = None if cache_dir is None else ResponseCache(cache_dir, ncbi.cache_ttl_hours)
-    return NCBIClient(
-        UrllibTransport() if transport is None else transport,
-        RateLimiter.from_config(ncbi, api_key=api_key, clock=clock, sleep=sleep),
-        RetryPolicy(),
-        cache,
-        api_key=api_key,
-        email=credentials.email,
-        sleep=sleep,
-    )
+    raise NotImplementedError("D28: give the limiter and the client the same key")
