@@ -53,7 +53,7 @@ def test_parse_esummary_maps_fields() -> None:
         title="Synthetic GLP-1 cardiovascular outcomes trial",
         journal="Synthetic J Cardiol",
         pub_date="2024-03-05",
-        authors=["Doe A"],
+        authors=["Doe A", "Example Trial Group"],
         pub_types=["Journal Article", "Randomized Controlled Trial"],
     )
 
