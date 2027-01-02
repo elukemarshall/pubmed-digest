@@ -30,6 +30,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Offline benchmark fixture scaffold (`queries.jsonl`, golden case files, and
   per-query response directories) for the first Phase 1 implementation slice.
 
+### Fixed
+- `PaperCard` accepts an empty `authors` or `pub_types` list (the key is still required), so a
+  paper PubMed lists without authors no longer forces the model to invent one.
+- `ncbi.models.parse_authors`: group authors (`CollectiveName`) are kept in the byline. They were
+  dropped, which made papers signed only by a trial group look anonymous.
+
 ## [0.1.0] - 2026-04-30
 
 ### Added

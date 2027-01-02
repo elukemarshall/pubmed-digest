@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -13,6 +13,13 @@ from pubmed_digest.digest.schema import (  # noqa: TC001
     NonEmptyString,
     PublicationDate,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
+# The ESummary ``authtype`` values that put a name in the byline: a person, or a
+# group such as a trial consortium. Other roles are not authors of the paper.
+_BYLINE_AUTHTYPES = frozenset({"Author", "CollectiveName"})
 
 _SORTPUBDATE = re.compile(r"^(\d{4})/(\d{2})/(\d{2})")
 
@@ -49,12 +56,21 @@ def normalize_sortpubdate(raw: str) -> str:
     return f"{year}-{month}-{day}"
 
 
+def parse_authors(entries: Iterable[Mapping[str, Any]]) -> list[str]:
+    """Return the byline names from one ESummary ``authors`` list, in its order.
+
+    Group names count. Some trials are published under the group alone, and
+    dropping it would make a signed paper look anonymous. An empty result means
+    PubMed lists nobody, which is a fact about the paper and not an error.
+    """
+    return [str(entry["name"]) for entry in entries if entry.get("authtype") in _BYLINE_AUTHTYPES]
+
+
 def parse_esummary(payload: dict[str, Any]) -> list[SummaryRecord]:
     """Parse an ESummary JSON response (``retmode=json``) into records.
 
     Records come back in the order of ``result.uids``. Entries NCBI marks with
-    an ``error`` key (for example, a withdrawn PMID) are skipped. Author
-    entries keep only ``authtype == "Author"`` names.
+    an ``error`` key (for example, a withdrawn PMID) are skipped.
 
     Raises:
         ValueError: if the payload has no ``result.uids`` list.
@@ -74,18 +90,13 @@ def parse_esummary(payload: dict[str, Any]) -> list[SummaryRecord]:
         entry: dict[str, Any] = result_map[str(uid)]  # pyright: ignore[reportUnknownArgumentType]
         if "error" in entry:
             continue
-        authors = [
-            str(author["name"])
-            for author in entry.get("authors", [])
-            if author.get("authtype") == "Author"
-        ]
         records.append(
             SummaryRecord(
                 pmid=str(entry["uid"]),
                 title=str(entry["title"]),
                 journal=str(entry["source"]),
                 pub_date=normalize_sortpubdate(str(entry["sortpubdate"])),
-                authors=authors,
+                authors=parse_authors(entry.get("authors", [])),
                 pub_types=[str(pub_type) for pub_type in entry.get("pubtype", [])],
             )
         )

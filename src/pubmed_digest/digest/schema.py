@@ -36,16 +36,22 @@ class Citation(BaseModel):
 
 
 class PaperCard(BaseModel):
-    """Structured per-paper artifact emitted before cross-paper synthesis."""
+    """Structured per-paper artifact emitted before cross-paper synthesis.
+
+    ``authors`` and ``pub_types`` may be empty but never missing. PubMed lists no
+    author for some papers, and a minimum of one would leave the model no valid
+    answer except an invented name. Having no default makes it write ``[]``, so
+    "none listed" is a statement that can be checked against the ESummary record.
+    """
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     pmid: PMID
     title: NonEmptyString
-    authors: list[NonEmptyString] = Field(min_length=1)
+    authors: list[NonEmptyString]
     journal: NonEmptyString
     pub_date: PublicationDate
-    pub_types: list[NonEmptyString] = Field(min_length=1)
+    pub_types: list[NonEmptyString]
     tldr: ShortSummary
     why_it_matters: MediumSummary
     key_findings: list[NonEmptyString] = Field(default_factory=empty_strings)
