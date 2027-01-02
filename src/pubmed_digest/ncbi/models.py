@@ -63,7 +63,7 @@ def parse_authors(entries: Iterable[Mapping[str, Any]]) -> list[str]:
     dropping it would make a signed paper look anonymous. An empty result means
     PubMed lists nobody, which is a fact about the paper and not an error.
     """
-    return [str(entry["name"]) for entry in entries if entry.get("authtype") in _BYLINE_AUTHTYPES]
+    raise NotImplementedError("D29: keep the byline names, people and groups, in order")
 
 
 def parse_esummary(payload: dict[str, Any]) -> list[SummaryRecord]:
